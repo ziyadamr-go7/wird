@@ -238,3 +238,35 @@ html[data-theme=light] .hero{background:linear-gradient(160deg,#7E2A46,#70243D 5
 .jcell.done{background:linear-gradient(160deg,#7E2A46,#70243D);border-color:var(--gold)}
 .jcell.done b,.jcell.done span{color:var(--ivory)}
 .wmini{display:flex;gap:10px;margin-top:6px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+
+/* --- tracker --- */
+.hist2{display:flex;gap:8px;align-items:flex-end;height:96px;margin-top:8px}
+.hist2>div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;height:100%}
+.hist2 i{display:block;width:70%;background:linear-gradient(180deg,var(--gold),var(--burg));border-radius:6px 6px 0 0;min-height:4px}
+.hist2 span{font-size:11px;color:var(--muted)}
+.tgrid{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin-top:8px}
+.tcell{aspect-ratio:1;border-radius:6px;background:rgba(200,166,106,.10);border:1px solid var(--line)}
+.tcell.c1{background:rgba(200,166,106,.25)}
+.tcell.c2{background:rgba(200,166,106,.40)}
+.tcell.c3{background:rgba(200,166,106,.60)}
+.tcell.c4{background:rgba(112,36,61,.75)}
+.tcell.c5{background:var(--gold)}
+/* --- quiz --- */
+.qtext{font-size:17px;line-height:1.9}
+.qopts{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.qopt{text-align:start;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:15px;line-height:1.6}
+.qopt.ok{border-color:var(--gold);background:rgba(200,166,106,.18)}
+.qopt.bad{border-color:#a3425e;background:rgba(112,36,61,.35)}
+.qexp{margin-top:14px;padding:12px;border-radius:12px;border:1px solid var(--line);font-size:14px;line-height:1.8}
+.qexp.ok{border-color:var(--gold)}
+.qexp.bad{border-color:#a3425e}
+/* --- occasions --- */
+.orow{display:flex;gap:12px;align-items:center;padding:12px 2px;border-top:1px solid var(--line);cursor:pointer}
+.orow:first-child{border-top:0}
+.orow .od{min-width:66px;text-align:center}
+.orow .od b{display:block;color:var(--gold);font-size:14px}
+.orow .od span{font-size:11px;color:var(--muted)}
+.orow .ot{flex:1;font-size:14.5px}
+.mrow{cursor:pointer}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:8px}
+.hist2{direction:ltr}
