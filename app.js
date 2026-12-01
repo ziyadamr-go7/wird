@@ -242,11 +242,12 @@ function irBuf(ctx,sec){const n=Math.floor(ctx.sampleRate*sec),b=ctx.createBuffe
 function fxInit(){
   try{
     if(!FXN.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const ctx=FXN.ctx=new C();
-      const src=ctx.createMediaElementSource(R.audio);
       FXN.dry=ctx.createGain();FXN.wet=ctx.createGain();FXN.conv=ctx.createConvolver();FXN.del=ctx.createDelay(1);FXN.fb=ctx.createGain();FXN.eg=ctx.createGain();FXN.out=ctx.createGain();
-      src.connect(FXN.dry).connect(FXN.out);
-      src.connect(FXN.conv);FXN.conv.connect(FXN.wet).connect(FXN.out);
-      src.connect(FXN.del);FXN.del.connect(FXN.fb).connect(FXN.del);FXN.del.connect(FXN.eg).connect(FXN.out);
+      [R.audio,R.audio2].forEach(el=>{const src=ctx.createMediaElementSource(el);
+        src.connect(FXN.dry);src.connect(FXN.conv);src.connect(FXN.del)});
+      FXN.dry.connect(FXN.out);
+      FXN.conv.connect(FXN.wet).connect(FXN.out);
+      FXN.del.connect(FXN.fb).connect(FXN.del);FXN.del.connect(FXN.eg).connect(FXN.out);
       FXN.out.connect(ctx.destination);FXN.irs={};}
     if(FXN.ctx.state==='suspended')FXN.ctx.resume();
     fxApply();
@@ -286,7 +287,7 @@ function ambStart(k){
 }
 function ambStop(k){const p=AN.nodes[k];if(!p)return;p.forEach(n=>{try{n.stop&&n.stop()}catch(e){}try{n.disconnect()}catch(e){}});clearInterval(AN.timers[k]);delete AN.nodes[k];delete AN.timers[k]}
 function ambResume(){S.amb.forEach(k=>{if(!AN.nodes[k])ambStart(k)})}
-function setVolQ(v){S.vol=v;store.set('vol',v);R.audio.volume=v;SP.audio.volume=v}
+function setVolQ(v){S.vol=v;store.set('vol',v);R.audio.volume=v;R.audio2.volume=v;SP.audio.volume=v}
 function setVolA(v){S.avol=v;store.set('avol',v);if(AN.master)AN.master.gain.value=v}
 function mixerSheet(){
   sheet(`<h3 style="margin:2px 0 10px">${T().mixer}</h3><div class="mgrid">${Object.keys(AMB).map(k=>`<button class="mtile ${S.amb.includes(k)?'on':''}" data-k="${k}"><span>${AMB[k][2]}</span>${AMB[k][ar()?0:1]}</button>`).join('')}</div>
@@ -354,7 +355,8 @@ async function openProfile(k){
 }
 
 // ---------- reader ----------
-const R={items:[],cur:-1,audio:(()=>{const a=new Audio();a.crossOrigin='anonymous';a.preload='auto';return a})(),repeat:0,playing:false,obs:null};
+const mkA=()=>{const a=new Audio();a.crossOrigin='anonymous';a.preload='auto';return a};
+const R={items:[],cur:-1,audio:mkA(),audio2:mkA(),repeat:0,playing:false,obs:null};
 const rv=document.getElementById('reader');
 function endMark(n){return `<span class="vn">﴿${nf(n)}﴾</span>`}
 async function fetchEd(kind,id,ed){return (await apiFast(`${API}/${kind}/${id}/${ed}`)).data}
@@ -397,7 +399,7 @@ async function openReader(o){
     if(o.focus){const idx=R.items.findIndex(x=>x.i===o.focus&&(o.type==='surah'||true));const e=$('#v'+idx);if(e)setTimeout(()=>e.scrollIntoView({block:'start'}),50)}
   }catch(e){$('#rbody').innerHTML=`<div class="err">${T().loadErr}</div>`}
 }
-function closeReader(){R.audio.pause();R.playing=false;rv.hidden=true;document.body.style.overflow='';if(R.obs)R.obs.disconnect();if(S.tab==='home')viewHome($('#view'))}
+function closeReader(){R.audio.pause();R.audio2.pause();R.playing=false;rv.hidden=true;document.body.style.overflow='';if(R.obs)R.obs.disconnect();if(S.tab==='home')viewHome($('#view'))}
 function watchRead(){
   if(R.obs)R.obs.disconnect();const timers=new Map();
   R.obs=new IntersectionObserver(es=>es.forEach(e=>{const i=+e.target.dataset.i;
@@ -432,12 +434,26 @@ function playIdx(i){
   const it=R.items[i];if(!it)return;R.cur=i;SP.audio.pause();
   document.querySelectorAll('#rbody .v.play').forEach(e=>e.classList.remove('play'));
   const e=$('#v'+i);if(e){e.classList.add('play');e.scrollIntoView({block:'center',behavior:'smooth'})}
-  fxInit();const p3=n=>String(n).padStart(3,'0');R.audio.src=`https://everyayah.com/data/${S.reciter}/${p3(it.s)}${p3(it.i)}.mp3`;
+  fxInit();const p3=n=>String(n).padStart(3,'0');R.audio.volume=S.vol;
+  R.audio.src=`https://everyayah.com/data/${S.reciter}/${p3(it.s)}${p3(it.i)}.mp3`;
   R.audio.play().then(()=>{R.playing=true;ppIcon()}).catch(()=>{toast(T().loadErr)});markRead(i);
+  preloadNext(i);
 }
+function vURL(it){const p3=n=>String(n).padStart(3,'0');return `https://everyayah.com/data/${S.reciter}/${p3(it.s)}${p3(it.i)}.mp3`}
+function preloadNext(i){const nx=R.items[i+1];if(nx){R.audio2.src=vURL(nx);R.audio2.volume=S.vol;R.audio2.preload='auto';R.audio2.load()}else{R.audio2.removeAttribute('src');R.audio2.load()}}
+function swapNext(){
+  const t=R.audio;R.audio=R.audio2;R.audio2=t;
+  R.cur++;const it=R.items[R.cur];
+  document.querySelectorAll('#rbody .v.play').forEach(e=>e.classList.remove('play'));
+  const e=$('#v'+R.cur);if(e){e.classList.add('play');e.scrollIntoView({block:'center',behavior:'smooth'})}
+  markRead(R.cur);
+  R.audio.play().then(()=>{R.playing=true;ppIcon()}).catch(()=>{toast(T().loadErr)});
+  preloadNext(R.cur);
+}
+function onEnd(){if(R.repeat===1)return playIdx(R.cur);if(R.cur<R.items.length-1)return swapNext();if(R.repeat===2)return playIdx(0);R.playing=false;ppIcon()}
+R.audio.onended=onEnd;R.audio2.onended=onEnd;
 function ppIcon(){const b=$('#pp');if(b)b.innerHTML=R.playing?'<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>':'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>'}
 function togglePlay(){if(R.cur<0)return playIdx(0);if(R.playing){R.audio.pause();R.playing=false}else{R.audio.play();R.playing=true}ppIcon()}
-R.audio.onended=()=>{if(R.repeat===1)return playIdx(R.cur);if(R.cur<R.items.length-1)return playIdx(R.cur+1);if(R.repeat===2)return playIdx(0);R.playing=false;ppIcon()};
 // share as image
 async function shareImage(i){
   const it=R.items[i],sl=await surahs();
@@ -684,7 +700,7 @@ function viewMore(v){
 const H=location.hash.slice(1);
 if(['home','quran','athkar','prayer','more','qibla','calendar','tas','adk1'].includes(H)){S.tab=(H==='tas'||H==='adk1')?'athkar':H;if(H==='tas')S.atab='tas'}
 applyTheme();render();
-R.audio.volume=S.vol;SP.audio.volume=S.vol;
+R.audio.volume=S.vol;R.audio2.volume=S.vol;SP.audio.volume=S.vol;
 document.addEventListener('pointerdown',()=>ambResume(),{once:true});
 if(H==='adk1')setTimeout(async()=>{const D=await adkData();openAdk(D[0])},400);
 if(H.startsWith('read')){const m=H.match(/read(\d+)(?:-(\d+))?/);setTimeout(()=>openReader({type:'surah',id:+m[1],focus:m[2]?+m[2]:0}),300)}
