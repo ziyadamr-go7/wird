@@ -497,11 +497,11 @@ const ACATS=[
  {k:'mayt',i:'🤍',t:['أدعية الميت','For the deceased'],g:[54,55,56,57,58,59,60]},
  {k:'asma',i:'٩٩',t:['أسماء الله الحسنى','The 99 Names']},
  {k:'votd',i:'📖',t:['آية وتفسير','Verse & tafsir']},
- {k:'s1',soon:1,t:['أدعية من القرآن','Duas from the Quran']},
- {k:'s2',soon:1,t:['من دعاء الرسول ﷺ',"From the Prophet's duas"]},
- {k:'s3',soon:1,t:['الرقية بالقرآن','Ruqyah (Quran)']},
- {k:'s4',soon:1,t:['الرقية بالسنة','Ruqyah (Sunnah)']},
- {k:'s5',soon:1,t:['الحمد والثناء','Praise & glorification']}
+ {k:'s1',soon:1,i:'📜',t:['أدعية من القرآن','Duas from the Quran']},
+ {k:'s2',soon:1,i:'❋',t:['من دعاء الرسول ﷺ',"From the Prophet's duas"]},
+ {k:'s3',soon:1,i:'🛡',t:['الرقية بالقرآن','Ruqyah (Quran)']},
+ {k:'s4',soon:1,i:'☂',t:['الرقية بالسنة','Ruqyah (Sunnah)']},
+ {k:'s5',soon:1,i:'❁',t:['الحمد والثناء','Praise & glorification']}
 ];
 async function viewAthkar(v){
   v.innerHTML=`<h1>${T().athkar}</h1><div class="seg"><button data-k="adk" class="${S.atab==='adk'?'on':''}">${T().athkar}</button><button data-k="tas" class="${S.atab==='tas'?'on':''}">${T().tasbeeh}</button></div><div id="ab"></div>`;
@@ -698,6 +698,7 @@ function viewMore(v){
 
 // init
 const H=location.hash.slice(1);
+if(H==='reciters'){S.tab='quran';S.qtab='reciters'}
 if(['home','quran','athkar','prayer','more','qibla','calendar','tas','adk1'].includes(H)){S.tab=(H==='tas'||H==='adk1')?'athkar':H;if(H==='tas')S.atab='tas'}
 applyTheme();render();
 R.audio.volume=S.vol;R.audio2.volume=S.vol;SP.audio.volume=S.vol;
