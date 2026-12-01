@@ -135,6 +135,21 @@ html[dir=rtl] .hero .nm{direction:rtl}
 .cbtn,.rhead .tt .muted{direction:ltr;unicode-bidi:isolate}
 
 .player{flex-wrap:wrap}
+.player .pl2{display:flex;align-items:center;gap:8px;width:100%;order:0}
+.player .mchip{flex:none;font-size:12px;padding:5px 11px;border-radius:99px;border:1px solid var(--line);color:var(--accent);background:var(--bg)}
+.player .mchip.on{background:var(--burg);color:var(--ivory);border-color:rgba(200,166,106,.55)}
+.player #pseek{flex:1;min-width:0;height:20px;accent-color:var(--gold)}
+.player #ptime{flex:none;font-size:11px;color:var(--muted);direction:ltr;unicode-bidi:isolate}
+
+/* about card */
+.about-card{background:linear-gradient(160deg,var(--card),var(--navy));border:1px solid var(--line);border-radius:18px;padding:20px 16px;text-align:center;box-shadow:var(--shadow)}
+.about-card .about-mark{width:84px;height:84px;border-radius:20px;margin-bottom:8px}
+.about-card .about-name{font-family:var(--quran);font-size:24px;font-weight:700;color:var(--ivory)}
+.about-card .about-tag{color:var(--gold);font-size:11px;letter-spacing:1.2px;margin:6px 0 14px}
+.about-card .about-row{display:flex;justify-content:space-between;gap:10px;padding:11px 2px;border-top:1px solid var(--line);font-size:13px}
+.about-card .about-row .k{color:var(--muted);font-weight:600}
+.about-card .about-row .v{font-weight:700;text-align:end;color:var(--text)}
+.about-card .about-note{font-size:12.5px;color:var(--muted);margin-top:14px;line-height:1.8}
 .player .prow{display:flex;gap:8px;width:100%;order:2}
 .player .prow select{flex:1}
 

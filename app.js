@@ -9,7 +9,7 @@ const store={
 const S={
   lang:store.get('lang','ar'), theme:store.get('theme','dark'), method:store.get('method',5), school:store.get('school',0),
   loc:store.get('loc',{lat:30.0444,lon:31.2357,mine:false}), adj:store.get('adj',{Fajr:0,Dhuhr:0,Asr:0,Maghrib:0,Isha:0}),
-  tr:store.get('tr','en.sahih'), tf:store.get('tf','none'), reciter:store.get('reciter','Alafasy_128kbps'),fx:store.get('fx','off'), qsize:store.get('qsize',30),
+  tr:store.get('tr','en.sahih'), tf:store.get('tf','none'), reciter:store.get('reciter','Alafasy_128kbps'),fx:store.get('fx','off'), qsize:store.get('qsize',30), amode:store.get('amode','full'),
   goal:store.get('goal',10), notif:store.get('notif',false), adhan:store.get('adhan',true), bm:store.get('bm',{}), read:store.get('read',{}), daily:store.get('daily',{}),
   pos:store.get('pos',null), dl:store.get('dl',false), tab:'home', qtab:'surah',
   vol:store.get('vol',1), avol:store.get('avol',.55), amb:store.get('amb',[]), kh:store.get('kh',{plan:0,read:{},done:0}), pray:store.get('pray',{}), fav:store.get('fav',{})
@@ -241,9 +241,10 @@ const FXN={};
 function irBuf(ctx,sec){const n=Math.floor(ctx.sampleRate*sec),b=ctx.createBuffer(2,n,ctx.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.6)}return b}
 function fxInit(){
   try{
+    if(S.fx==='off'&&!FXN.ctx)return; // no effect chosen: keep playback on the plain element path
     if(!FXN.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const ctx=FXN.ctx=new C();
       FXN.dry=ctx.createGain();FXN.wet=ctx.createGain();FXN.conv=ctx.createConvolver();FXN.del=ctx.createDelay(1);FXN.fb=ctx.createGain();FXN.eg=ctx.createGain();FXN.out=ctx.createGain();
-      [R.audio,R.audio2].forEach(el=>{const src=ctx.createMediaElementSource(el);
+      [R.audio,R.audio2,FR.audio,SP.audio].forEach(el=>{const src=ctx.createMediaElementSource(el);
         src.connect(FXN.dry);src.connect(FXN.conv);src.connect(FXN.del)});
       FXN.dry.connect(FXN.out);
       FXN.conv.connect(FXN.wet).connect(FXN.out);
@@ -287,7 +288,7 @@ function ambStart(k){
 }
 function ambStop(k){const p=AN.nodes[k];if(!p)return;p.forEach(n=>{try{n.stop&&n.stop()}catch(e){}try{n.disconnect()}catch(e){}});clearInterval(AN.timers[k]);delete AN.nodes[k];delete AN.timers[k]}
 function ambResume(){S.amb.forEach(k=>{if(!AN.nodes[k])ambStart(k)})}
-function setVolQ(v){S.vol=v;store.set('vol',v);R.audio.volume=v;R.audio2.volume=v;SP.audio.volume=v}
+function setVolQ(v){S.vol=v;store.set('vol',v);R.audio.volume=v;R.audio2.volume=v;SP.audio.volume=v;FR.audio.volume=v}
 function setVolA(v){S.avol=v;store.set('avol',v);if(AN.master)AN.master.gain.value=v}
 function mixerSheet(){
   sheet(`<h3 style="margin:2px 0 10px">${T().mixer}</h3><div class="mgrid">${Object.keys(AMB).map(k=>`<button class="mtile ${S.amb.includes(k)?'on':''}" data-k="${k}"><span>${AMB[k][2]}</span>${AMB[k][ar()?0:1]}</button>`).join('')}</div>
@@ -309,6 +310,17 @@ badr:{n:['بدر التركي','Bader Al-Turki'],f:'🇸🇦',c:['السعودي
 nuaina:{n:['أحمد نعينع','Ahmad Nuaina'],f:'🇪🇬',c:['مصر','Egypt'],ph:'rec-nuaina.jpg',b:['قارئ مصري من مواليد كفر الشيخ (١٩٥٤)، شيخ عموم المقارئ المصرية.','Egyptian reciter born in Kafr El-Sheikh (1954), head of the Egyptian reciters syndicate.'],u:'https://cdn.mp3quran.net/audio/ahmad-naina/r1/'},
 omar:{n:['عمر بن ضياء الدين','Omar Bin DiaaAldeen'],f:'🇪🇬',c:['مصر','Egypt'],ph:null,b:['قارئ مصري يُعرف بتلاوته الهادئة. سجّل ٥١ سورة حتى الآن ويُضاف الباقي تباعًا.','Egyptian reciter known for his calm recitation. 51 surahs recorded so far, more being added.'],u:W2+'omar-diaa-al-din/hafs-an-asim/',s:[2,3,4,5,6,8,9,10,12,15,17,18,19,20,23,24,25,29,31,32,33,34,35,40,44,47,49,50,53,55,56,57,58,59,60,62,63,64,66,67,68,69,70,71,72,73,74,75,76,77,78]}
 };
+// full-surah recordings (one continuous mp3 per surah) — mp3quran.net CDN, CORS *
+const FULL={'Alafasy_128kbps':'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/','Husary_128kbps':'https://cdn.mp3quran.net/audio/mahmoud-husary/r1/','Abdul_Basit_Murattal_192kbps':'https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/','Abdul_Basit_Mujawwad_128kbps':'https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r1/','Minshawy_Murattal_128kbps':'https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/','Minshawy_Mujawwad_192kbps':'https://cdn.mp3quran.net/audio/muhammad-minshawi/r2/','Mohammad_al_Tablaway_128kbps':'https://cdn.mp3quran.net/audio/muhammad-tablawi/r1/','Mustafa_Ismail_48kbps':'https://cdn.mp3quran.net/audio/mustafa-ismail/r1/','MaherAlMuaiqly128kbps':'https://cdn.mp3quran.net/audio/maher-muaiqly/r1/','Abdurrahmaan_As-Sudais_192kbps':'https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/','Saood_ash-Shuraym_128kbps':'https://cdn.mp3quran.net/audio/saud-shuraim/r1/','Hudhaify_128kbps':'https://cdn.mp3quran.net/audio/ali-hudhaifi/r1/','Abu_Bakr_Ash-Shaatree_128kbps':'https://cdn.mp3quran.net/audio/abubakr-shatri/r1/','Hani_Rifai_192kbps':'https://cdn.mp3quran.net/audio/hani-rifai/r1/','Ghamadi_40kbps':'https://cdn.mp3quran.net/audio/saad-ghamdi/r1/','Salah_Al_Budair_128kbps':'https://cdn.mp3quran.net/audio/salah-budair/r1/','Abdullah_Basfar_192kbps':'https://cdn.mp3quran.net/audio/abdullah-basfar/r1/','Muhammad_Ayyoub_128kbps':'https://cdn.mp3quran.net/audio/muhammad-ayyub/r1/','Muhammad_Jibreel_128kbps':'https://cdn.mp3quran.net/audio/muhammad-jibreel/r1/','Yasser_Ad-Dussary_128kbps':'https://cdn.mp3quran.net/audio/yasser-dosari/r1/','Ahmed_Neana_128kbps':'https://cdn.mp3quran.net/audio/ahmad-naina/r1/','Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net':'https://cdn.mp3quran.net/audio/ahmad-ajmi/r1/'};
+function fullURL(rk,n){const p=String(n).padStart(3,'0')+'.mp3';if(SREC[rk])return SREC[rk].u+p;const b=FULL[rk];return b?b+p:null}
+const VBL={};
+function vGet(u){return VBL[u]||(VBL[u]=fetch(u).then(r=>{if(!r.ok)throw new Error('x');return r.blob()}).then(b=>URL.createObjectURL(b)).catch(()=>u))}
+function vTrim(cur){
+  const ks=Object.keys(VBL);if(ks.length<14)return;
+  const keep=new Set();for(let i=cur-2;i<=cur+4;i++){const it=R.items[i];if(it)keep.add(vURL(it))}
+  ks.forEach(k=>{if(!keep.has(k)){VBL[k].then(u=>{if(u!==k)try{URL.revokeObjectURL(u)}catch(e){}});delete VBL[k]}});
+}
+function vClear(){Object.keys(VBL).forEach(k=>{VBL[k].then(u=>{if(u!==k)try{URL.revokeObjectURL(u)}catch(e){}});delete VBL[k]})}
 const SP={audio:(()=>{const a=new Audio();a.crossOrigin='anonymous';a.preload='auto';return a})(),rec:null,list:[],cur:-1,playing:false};
 function spShow(){let b=$('#spbar');if(!b){b=document.createElement('div');b.id='spbar';document.body.appendChild(b)}
   const r=SREC[SP.rec],n=SP.list[SP.cur],s=SURAHS&&SURAHS[n-1];
@@ -323,7 +335,7 @@ SP.audio.onplay=()=>{SP.playing=true;spShow()};
 SP.audio.onpause=()=>{SP.playing=false;const b=$('#spbar');if(b&&!b.hidden)spShow()};
 SP.audio.onended=()=>{if(SP.cur<SP.list.length-1){SP.cur++;spLoad()}};
 function spLoad(){const r=SREC[SP.rec];SP.audio.src=r.u+String(SP.list[SP.cur]).padStart(3,'0')+'.mp3';SP.audio.volume=S.vol;SP.audio.play().catch(()=>toast(T().loadErr));spShow()}
-function spPlay(rk,n){R.audio.pause();R.playing=false;ppIcon();if(SP.rec!==rk||!SP.list.length){SP.rec=rk;SP.list=SREC[rk].s||Array.from({length:114},(_,i)=>i+1)}SP.cur=SP.list.indexOf(n);spLoad()}
+function spPlay(rk,n){R.audio.pause();R.playing=false;fullStop();if(SP.rec!==rk||!SP.list.length){SP.rec=rk;SP.list=SREC[rk].s||Array.from({length:114},(_,i)=>i+1)}SP.cur=SP.list.indexOf(n);spLoad()}
 function spStop(){SP.audio.pause();SP.audio.removeAttribute('src');SP.audio.load();SP.rec=null;const b=$('#spbar');if(b)b.hidden=true}
 async function dlSurah(k,n,btn){
   try{btn.disabled=true;btn.textContent='…';toast(T().dlStart);
@@ -356,22 +368,33 @@ async function openProfile(k){
 
 // ---------- reader ----------
 const mkA=()=>{const a=new Audio();a.crossOrigin='anonymous';a.preload='auto';return a};
-const R={items:[],cur:-1,audio:mkA(),audio2:mkA(),repeat:0,playing:false,obs:null};
+const R={items:[],cur:-1,audio:mkA(),audio2:mkA(),repeat:0,playing:false,obs:null,full:false};
+const FR={audio:mkA(),playing:false,su:0};
 const rv=document.getElementById('reader');
 function endMark(n){return `<span class="vn">﴿${nf(n)}﴾</span>`}
 async function fetchEd(kind,id,ed){return (await apiFast(`${API}/${kind}/${id}/${ed}`)).data}
 async function openReader(o){
   rv.hidden=false;document.body.style.overflow='hidden';
   rv.innerHTML=`<div class="rhead"><button class="btn ghost sm" id="rb">${ar()?'‹ رجوع':'‹ Back'}</button><div class="tt"><b id="rt">…</b><span class="muted" id="rs"></span></div><button class="btn ghost sm" id="ro">Aa</button></div><div class="rbody" id="rbody"><div class="spin">${T().loading}</div></div>
-  <div class="player"><button id="pv" aria-label="prev"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button class="pp" id="pp" aria-label="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button><button id="nx" aria-label="next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button><button id="rp" aria-label="repeat"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg></button><div class="prow"><select id="rc">${Object.keys(RECS).map(k=>`<option value="${k}" ${k===S.reciter?'selected':''}>${RECS[k][ar()?0:1]}</option>`).join('')}</select><select id="rfx">${Object.keys(FX).map(k=>`<option value="${k}" ${k===S.fx?'selected':''}>🎚 ${FX[k][ar()?0:1]}</option>`).join('')}</select><button id="mix" aria-label="sounds" style="width:auto;padding:0 12px;border-radius:10px;border:1px solid var(--line);height:34px">🎧</button></div></div>`;
+  <div class="player"><div class="pl2" id="pl2row"><span id="pmode" class="mchip"></span><input type="range" id="pseek" min="0" max="1000" value="0" aria-label="seek"><span id="ptime" class="muted"></span></div><button id="pv" aria-label="prev"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button class="pp" id="pp" aria-label="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button><button id="nx" aria-label="next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button><button id="rp" aria-label="repeat"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg></button><div class="prow"><select id="rc">${Object.keys(RECS).map(k=>`<option value="${k}" ${k===S.reciter?'selected':''}>${RECS[k][ar()?0:1]}</option>`).join('')}</select><select id="rfx">${Object.keys(FX).map(k=>`<option value="${k}" ${k===S.fx?'selected':''}>🎚 ${FX[k][ar()?0:1]}</option>`).join('')}</select><button id="mix" aria-label="sounds" style="width:auto;padding:0 12px;border-radius:10px;border:1px solid var(--line);height:34px">🎧</button></div></div>`;
   $('#rb').onclick=closeReader;
   $('#ro').onclick=()=>optSheet();
   $('#rfx').onchange=e=>{S.fx=e.target.value;store.set('fx',S.fx);fxInit()};
-  $('#rc').onchange=e=>{S.reciter=e.target.value;store.set('reciter',S.reciter);if(R.playing)playIdx(R.cur)};
+  $('#rc').onchange=e=>{S.reciter=e.target.value;store.set('reciter',S.reciter);
+    const wasFull=FR.playing,wasVerse=R.playing;fullStop();R.audio.pause();R.playing=false;FR.su=0;FR.audio.dataset.u='';FR.audio.removeAttribute('src');
+    R.full=!!(R.o&&R.o.type==='surah'&&S.amode!=='verse'&&fullURL(S.reciter,R.o.id));syncMode();
+    if(wasFull&&R.full)fullPlay(R.o.id);else if(wasVerse&&R.cur>=0)playIdx(R.cur)};
+  $('#pmode').onclick=()=>setMode(!R.full);
+  $('#pseek').oninput=e=>{const d=FR.audio.duration;if(d&&isFinite(d))FR.audio.currentTime=(+e.target.value/1000)*d};
+  $('#pseek').onchange=e=>{const d=FR.audio.duration;if(d&&isFinite(d))FR.audio.currentTime=(+e.target.value/1000)*d};
   $('#mix').onclick=()=>{ambResume();mixerSheet()};R.audio.volume=S.vol;
-  $('#pp').onclick=togglePlay;$('#pv').onclick=()=>playIdx(Math.max(0,R.cur-1));$('#nx').onclick=()=>playIdx(Math.min(R.items.length-1,R.cur+1));
+  $('#pp').onclick=togglePlay;
+  $('#pv').onclick=()=>{if(R.full&&R.o&&R.o.type==='surah'){if(R.o.id>1)openReader({type:'surah',id:R.o.id-1,play:true});return}playIdx(Math.max(0,R.cur-1))};
+  $('#nx').onclick=()=>{if(R.full&&R.o&&R.o.type==='surah'){if(R.o.id<114)openReader({type:'surah',id:R.o.id+1,play:true});return}playIdx(Math.min(R.items.length-1,R.cur+1))};
   $('#rp').onclick=()=>{R.repeat=(R.repeat+1)%3;$('#rp').classList.toggle('on',R.repeat>0);toast([T().repeatOff,T().repeatVerse,T().repeatAll][R.repeat])};
   R.items=[];R.cur=-1;R.audio.pause();R.playing=false;R.o=o;
+  fullStop();FR.su=0;FR.audio.dataset.u='';FR.audio.removeAttribute('src');FR.audio.load();vClear();
+  R.full=!!(o.type==='surah'&&S.amode!=='verse'&&fullURL(S.reciter,o.id));syncMode();
   try{
     const kind=o.type==='surah'?'surah':'juz';
     const trE=o.tr!==undefined?o.tr:S.tr,tfE=o.tf!==undefined?o.tf:S.tf;
@@ -397,9 +420,10 @@ async function openReader(o){
     document.querySelectorAll('#rbody .v').forEach(e=>e.onclick=()=>verseSheet(+e.dataset.i));
     watchRead();
     if(o.focus){const idx=R.items.findIndex(x=>x.i===o.focus&&(o.type==='surah'||true));const e=$('#v'+idx);if(e)setTimeout(()=>e.scrollIntoView({block:'start'}),50)}
+    syncMode();if(o.play&&R.full)setTimeout(()=>fullPlay(o.id,true),200);
   }catch(e){$('#rbody').innerHTML=`<div class="err">${T().loadErr}</div>`}
 }
-function closeReader(){R.audio.pause();R.audio2.pause();R.playing=false;rv.hidden=true;document.body.style.overflow='';if(R.obs)R.obs.disconnect();if(S.tab==='home')viewHome($('#view'))}
+function closeReader(){R.audio.pause();R.audio2.pause();R.playing=false;fullStop();FR.su=0;FR.audio.removeAttribute('src');FR.audio.dataset.u='';rv.hidden=true;document.body.style.overflow='';if(R.obs)R.obs.disconnect();if(S.tab==='home')viewHome($('#view'))}
 function watchRead(){
   if(R.obs)R.obs.disconnect();const timers=new Map();
   R.obs=new IntersectionObserver(es=>es.forEach(e=>{const i=+e.target.dataset.i;
@@ -423,37 +447,80 @@ function verseSheet(i){
   const it=R.items[i],bm=!!S.bm[it.n];
   sheet(`<div class="muted" style="margin-bottom:6px">${nf(it.s)}:${nf(it.i)}</div>
   <button class="opt" id="a1">▶ ${T().play}</button><button class="opt" id="a2">${bm?'★ '+T().unbookmark:'☆ '+T().bookmark}</button><button class="opt" id="a3">⎘ ${T().copy}</button><button class="opt" id="a4">🖼 ${T().share}</button><button class="opt" id="a5">${T().close}</button>`);
-  $('#a1').onclick=()=>{closeSheet();playIdx(i)};
+  $('#a1').onclick=()=>{closeSheet();if(R.full)setMode(false);playIdx(i)};
   $('#a2').onclick=()=>{if(bm)delete S.bm[it.n];else S.bm[it.n]={s:it.s,n:it.i,t:it.text.split(' ').slice(0,8).join(' ')};store.set('bm',S.bm);$('#v'+i).classList.toggle('bm',!bm);closeSheet();toast(bm?T().removed:T().saved1)};
   $('#a3').onclick=async()=>{const sl=await surahs();const tx=`${it.text} ﴿${it.i}﴾\n— ${sl[it.s-1].name} ${it.s}:${it.i}`;try{await navigator.clipboard.writeText(tx);toast(T().copied)}catch(e){}closeSheet()};
   $('#a4').onclick=()=>{closeSheet();shareImage(i)};
   $('#a5').onclick=closeSheet;
 }
 // audio
+function fmtT(t){t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
+function fullURLOf(su){return fullURL(S.reciter,su)}
+function fullPlay(su,silent){
+  const u=fullURLOf(su);if(!u){if(!silent)toast(T().noFull);return false}
+  SP.audio.pause();R.audio.pause();R.audio2.pause();R.playing=false;
+  document.querySelectorAll('#rbody .v.play').forEach(e=>e.classList.remove('play'));
+  FR.su=su;FR.audio.volume=S.vol;fxInit();
+  if(FR.audio.dataset.u!==u){FR.audio.dataset.u=u;FR.audio.src=u}
+  FR.audio.play().then(()=>{FR.playing=true;ppIcon();syncMode()}).catch(()=>{if(!silent)toast(T().loadErr)});
+  return true;
+}
+function fullStop(){try{FR.audio.pause()}catch(e){}FR.playing=false}
+function syncMode(){
+  const chip=$('#pmode'),s=$('#pseek'),t=$('#ptime'),row=$('#pl2row');
+  if(row)row.hidden=!(R.o&&R.o.type==='surah');
+  if(chip){chip.textContent=R.full?T().cont:T().verses;chip.classList.toggle('on',!!R.full)}
+  if(s)s.hidden=!R.full;
+  if(t){t.hidden=!R.full;t.textContent=R.full?fmtT(FR.audio.currentTime)+' / '+fmtT(FR.audio.duration):''}
+}
+function setMode(full){
+  const canFull=!!(R.o&&R.o.type==='surah'&&fullURLOf(R.o.id));
+  if(full&&!canFull)toast(T().noFull);
+  R.full=!!(full&&canFull);S.amode=R.full?'full':'verse';store.set('amode',S.amode);
+  if(R.full){R.audio.pause();R.audio2.pause();R.playing=false;FR.su=R.o.id;FR.audio.dataset.u='';FR.audio.removeAttribute('src')}
+  else{fullStop();FR.su=0;FR.audio.dataset.u='';FR.audio.removeAttribute('src');FR.audio.load()}
+  ppIcon();syncMode();
+}
 function playIdx(i){
-  const it=R.items[i];if(!it)return;R.cur=i;SP.audio.pause();
+  const it=R.items[i];if(!it)return;R.cur=i;SP.audio.pause();fullStop();
   document.querySelectorAll('#rbody .v.play').forEach(e=>e.classList.remove('play'));
   const e=$('#v'+i);if(e){e.classList.add('play');e.scrollIntoView({block:'center',behavior:'smooth'})}
   fxInit();const p3=n=>String(n).padStart(3,'0');R.audio.volume=S.vol;
   R.audio.src=`https://everyayah.com/data/${S.reciter}/${p3(it.s)}${p3(it.i)}.mp3`;
-  R.audio.play().then(()=>{R.playing=true;ppIcon()}).catch(()=>{toast(T().loadErr)});markRead(i);
+  R.audio.play().then(()=>{R.playing=true;ppIcon()}).catch(()=>{toast(T().loadErr)});markRead(i);vTrim(i);
   preloadNext(i);
 }
 function vURL(it){const p3=n=>String(n).padStart(3,'0');return `https://everyayah.com/data/${S.reciter}/${p3(it.s)}${p3(it.i)}.mp3`}
-function preloadNext(i){const nx=R.items[i+1];if(nx){R.audio2.src=vURL(nx);R.audio2.volume=S.vol;R.audio2.preload='auto';R.audio2.load()}else{R.audio2.removeAttribute('src');R.audio2.load()}}
+function preloadNext(i){
+  const a2=R.audio2,nx=R.items[i+1];
+  if(!nx){a2.dataset.u='';a2.removeAttribute('src');a2.load();return}
+  const u=vURL(nx);a2.dataset.u=u;a2.volume=S.vol;a2.preload='auto';
+  vGet(u).then(src=>{if(R.audio2===a2&&a2.dataset.u===u){a2.src=src;a2.load()}});
+}
 function swapNext(){
   const t=R.audio;R.audio=R.audio2;R.audio2=t;
   R.cur++;const it=R.items[R.cur];
   document.querySelectorAll('#rbody .v.play').forEach(e=>e.classList.remove('play'));
   const e=$('#v'+R.cur);if(e){e.classList.add('play');e.scrollIntoView({block:'center',behavior:'smooth'})}
-  markRead(R.cur);
+  markRead(R.cur);vTrim(R.cur);
+  R.audio.volume=S.vol;
   R.audio.play().then(()=>{R.playing=true;ppIcon()}).catch(()=>{toast(T().loadErr)});
   preloadNext(R.cur);
 }
 function onEnd(){if(R.repeat===1)return playIdx(R.cur);if(R.cur<R.items.length-1)return swapNext();if(R.repeat===2)return playIdx(0);R.playing=false;ppIcon()}
 R.audio.onended=onEnd;R.audio2.onended=onEnd;
-function ppIcon(){const b=$('#pp');if(b)b.innerHTML=R.playing?'<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>':'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>'}
-function togglePlay(){if(R.cur<0)return playIdx(0);if(R.playing){R.audio.pause();R.playing=false}else{R.audio.play();R.playing=true}ppIcon()}
+FR.audio.onplay=()=>{FR.playing=true;ppIcon();syncMode()};
+FR.audio.onpause=()=>{FR.playing=false;ppIcon()};
+FR.audio.onended=()=>{FR.playing=false;ppIcon();if(R.repeat===2)fullPlay(FR.su);else syncMode()};
+FR.audio.ontimeupdate=()=>{const s=$('#pseek'),t=$('#ptime'),d=FR.audio.duration;
+  if(d&&isFinite(d)){if(s&&document.activeElement!==s)s.value=Math.round(FR.audio.currentTime/d*1000)}
+  if(t)t.textContent=fmtT(FR.audio.currentTime)+' / '+fmtT(d)};
+FR.audio.onloadedmetadata=()=>syncMode();
+function ppIcon(){const b=$('#pp');if(!b)return;const on=R.full?FR.playing:R.playing;b.innerHTML=on?'<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>':'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>'}
+function togglePlay(){
+  if(R.full){if(!FR.su||!FR.audio.src)return fullPlay(R.o.id);if(FR.playing)FR.audio.pause();else FR.audio.play().catch(()=>toast(T().loadErr));return}
+  if(R.cur<0)return playIdx(0);if(R.playing){R.audio.pause();R.playing=false}else{R.audio.play();R.playing=true}ppIcon()}
+
 // share as image
 async function shareImage(i){
   const it=R.items[i],sl=await surahs();
@@ -671,7 +738,18 @@ function viewMore(v){
    <div class="setrow"><label>${T().qsize}</label><input type="range" id="s_q" min="22" max="46" value="${S.qsize}"></div>
   </div>
   <h2>${T().downloads}</h2><div class="card"><button class="btn" id="dl" style="width:100%">${S.dl?'✓ '+T().dlDone:T().dlBtn}</button><div class="bar" style="margin-top:10px"><i id="dlb" style="width:${S.dl?100:0}%"></i></div></div>
-  <h2>${T().about}</h2><div class="card"><div><b>${T().app}</b> · v1.0 (phase 1)</div><div class="muted">${T().aboutText}</div><h2 style="margin-top:14px">${T().sources}</h2><div class="src">${T().srcQuran}<br>${T().srcTr}<br>${T().srcAudio}<br>${T().srcPrayer}<br>${T().srcW2q}<br>${T().photoNote}</div></div>
+  <h2>${T().about}</h2>
+  <div class="about-card">
+   <img src="icon-192.png" alt="WIRD" class="about-mark">
+   <div class="about-name">${T().app} · WIRD</div>
+   <div class="about-tag">${T().aboutTag}</div>
+   <div class="about-row"><span class="k">${T().version}</span><span class="v">${T().verVal}</span></div>
+   <div class="about-row"><span class="k">${T().relDate}</span><span class="v">${T().relVal}</span></div>
+   <div class="about-row"><span class="k">${T().developer}</span><span class="v">Mr / Ziyad Amr</span></div>
+   <div class="about-row"><span class="k">PWA</span><span class="v">${T().aboutPwa}</span></div>
+   <div class="about-note">${T().aboutText}</div>
+  </div>
+  <h2>${T().sources}</h2><div class="card"><div class="src">${T().srcQuran}<br>${T().srcTr}<br>${T().srcAudio}<br>${T().srcPrayer}<br>${T().srcW2q}<br>${T().photoNote}</div></div>
   <button class="btn ghost" id="rs" style="width:100%">${T().reset}</button>`;
   const on=(id,f)=>{$('#'+id).onchange=f};
   on('s_lang',e=>{S.lang=e.target.value;store.set('lang',S.lang);render()});
@@ -701,12 +779,12 @@ const H=location.hash.slice(1);
 if(H==='reciters'){S.tab='quran';S.qtab='reciters'}
 if(['home','quran','athkar','prayer','more','qibla','calendar','tas','adk1'].includes(H)){S.tab=(H==='tas'||H==='adk1')?'athkar':H;if(H==='tas')S.atab='tas'}
 applyTheme();render();
-R.audio.volume=S.vol;R.audio2.volume=S.vol;SP.audio.volume=S.vol;
+R.audio.volume=S.vol;R.audio2.volume=S.vol;SP.audio.volume=S.vol;FR.audio.volume=S.vol;
 document.addEventListener('pointerdown',()=>ambResume(),{once:true});
 if(H==='adk1')setTimeout(async()=>{const D=await adkData();openAdk(D[0])},400);
 if(H.startsWith('read')){const m=H.match(/read(\d+)(?:-(\d+))?/);setTimeout(()=>openReader({type:'surah',id:+m[1],focus:m[2]?+m[2]:0}),300)}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 setTimeout(()=>$('#splash').classList.add('out'),900);
 setTimeout(()=>$('#splash').remove(),1600);
-window.__wird={S,openReader,render,fxInit,FXN};
+window.__wird={S,R,FR,openReader,render,fxInit,FXN,fullPlay,setMode,syncMode,fullURL};
 })();
