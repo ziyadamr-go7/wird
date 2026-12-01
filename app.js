@@ -11,7 +11,7 @@ const S={
   loc:store.get('loc',{lat:30.0444,lon:31.2357,mine:false}), adj:store.get('adj',{Fajr:0,Dhuhr:0,Asr:0,Maghrib:0,Isha:0}),
   tr:store.get('tr','en.sahih'), tf:store.get('tf','none'), reciter:store.get('reciter','Alafasy_128kbps'),fx:store.get('fx','off'), qsize:store.get('qsize',30), amode:store.get('amode','full'),
   goal:store.get('goal',10), notif:store.get('notif',false), adhan:store.get('adhan',true), bm:store.get('bm',{}), read:store.get('read',{}), daily:store.get('daily',{}),
-  pos:store.get('pos',null), dl:store.get('dl',false), tab:'home', qtab:'surah', calr:store.get('calr',false), calNext:store.get('calNext',null),
+  pos:store.get('pos',null), dl:store.get('dl',false), tab:'home', qtab:'surah', calr:store.get('calr',false), calNext:store.get('calNext',null), mgeo:store.get('mgeo',0),
   vol:store.get('vol',1), avol:store.get('avol',.55), amb:store.get('amb',[]), kh:store.get('kh',{plan:0,read:{},done:0}), pray:store.get('pray',{}), fav:store.get('fav',{})
 };
 const T=()=>I18N[S.lang];
@@ -936,31 +936,47 @@ function hav(a,b,c,d){const R=6371e3,r=x=>x*Math.PI/180,dl=r(c-a),dn=r(d-b);cons
 function brg(a,b,c,d){const r=x=>x*Math.PI/180;const y=Math.sin(r(d-b))*Math.cos(r(c)),x=Math.cos(r(a))*Math.sin(r(c))-Math.sin(r(a))*Math.cos(r(c))*Math.cos(r(d-b));return (Math.atan2(y,x)*180/Math.PI+360)%360}
 function compass(b){const p=ar()?['ش','ش.ش','ش.غ','غ','ج.غ','ج','ج.ش','ش.ج']:['N','NE','E','SE','S','SW','W','NW'];return p[Math.round(b/45)%8]}
 function geoPos(){return new Promise((res,rej)=>{if(!navigator.geolocation)return rej(new Error('no geo'));navigator.geolocation.getCurrentPosition(p=>res(p.coords),e=>rej(e),{enableHighAccuracy:true,timeout:15000,maximumAge:120000})})}
-async function osmSearch(q,lat,lon,rad){
-  const dLa=rad/111320,dLo=rad/(111320*Math.cos(lat*Math.PI/180));
-  const vb=`${(lon-dLo).toFixed(5)},${(lat+dLa).toFixed(5)},${(lon+dLo).toFixed(5)},${(lat-dLa).toFixed(5)}`;
-  const u=`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=jsonv2&limit=30&bounded=1&viewbox=${vb}&accept-language=ar&extratags=1&addressdetails=1`;
-  const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),12000);
-  try{const r=await fetch(u,{signal:ac.signal});clearTimeout(tm);if(!r.ok)return[];return await r.json()}catch(e){clearTimeout(tm);return[]}
+const OVP_HOSTS=['https://overpass-api.de/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
+function ovpOne(host,q){
+  return new Promise((res,rej)=>{
+    const ac=new AbortController();const t=setTimeout(()=>{try{ac.abort()}catch(e){};rej(new Error('timeout'))},12000);
+    fetch(host+'?data='+encodeURIComponent(q),{signal:ac.signal})
+      .then(r=>{clearTimeout(t);if(!r.ok)throw new Error('http '+r.status);return r.json()})
+      .then(j=>res(j.elements||[]))
+      .catch(e=>{clearTimeout(t);rej(e)});
+  });
+}
+async function ovpQuery(q){
+  for(let i=0;i<OVP_HOSTS.length;i+=2){
+    const pair=[OVP_HOSTS[i],OVP_HOSTS[i+1]].filter(Boolean);
+    try{ if(pair.length===2&&typeof Promise.any==='function'){ return await Promise.any(pair.map(h=>ovpOne(h,q))) } }
+    catch(e){}
+    if(pair.length<2||typeof Promise.any!=='function'){
+      for(const h of pair){try{return await ovpOne(h,q)}catch(e){}}
+    }
+  }
+  throw new Error('overpass unavailable');
+}
+function mosqueQuery(lat,lon,rad){
+  return `[out:json][timeout:20];(node["amenity"="place_of_worship"]["religion"="muslim"](around:${rad},${lat},${lon});way["amenity"="place_of_worship"]["religion"="muslim"](around:${rad},${lat},${lon});node["building"="mosque"](around:${rad},${lat},${lon}););out center 60;`;
 }
 async function findMosques(lat,lon,rad){
-  const ck='wird.mcache',now=Date.now();
+  const ck='wird.mcache2',now=Date.now();
   let cache={};try{cache=JSON.parse(localStorage.getItem(ck)||'{}')}catch(e){}
   const key=lat.toFixed(3)+','+lon.toFixed(3)+','+rad;
-  if(cache[key]&&now-cache[key].t<3600e3)return cache[key].d;
-  let raw=await osmSearch('مسجد',lat,lon,rad);
-  if(raw.length<4)raw=raw.concat(await osmSearch('جامع',lat,lon,rad));
-  const MOS=/مسجد|جامع|مصلى|مصلّى|زاوية|مسجدا|mosque|masjid/i,NOT=/كنيسة|church|كاتدرائي|معبد|synagogue|كنيس/i;
-  const out=raw.map(x=>{const la=+x.lat,lo=+x.lon;const ex=x.extratags||{};
-      const nm=(x.name&&x.name.trim())||String(x.display_name||'').split(',')[0]||'';
-      const ok=ex.religion==='muslim'||MOS.test(nm)||MOS.test(x.display_name||'');
-      if(!ok||NOT.test(nm))return null;
-      return{nm:nm||T().mosque,la,lo,dist:hav(lat,lon,la,lo),brg:brg(lat,lon,la,lo)}})
-    .filter(Boolean).filter(m=>m.dist<=rad*1.15).sort((a,b)=>a.dist-b.dist);
-  const seen=new Set();const uniq=out.filter(m=>{const k=m.nm+'|'+m.la.toFixed(4);if(seen.has(k))return false;seen.add(k);return true});
-  cache[key]={t:now,d:uniq};try{localStorage.setItem(ck,JSON.stringify(cache))}catch(e){}
-  return uniq;
+  if(cache[key]&&now-cache[key].t<21600e3)return cache[key].d;
+  let els;try{els=await ovpQuery(mosqueQuery(lat,lon,rad))}catch(e){if(cache[key])return cache[key].d;throw e}
+  const seen=new Set();
+  const out=els.map(e=>{const la=e.lat||(e.center&&e.center.lat),lo=e.lon||(e.center&&e.center.lon);if(!la||!lo)return null;
+      const t=e.tags||{},nm=(t['name:ar']||t.name||t['name:en']||'').trim()||T().mosque;
+      return{nm,la,lo,dist:hav(lat,lon,la,lo),brg:brg(lat,lon,la,lo)}})
+    .filter(Boolean).filter(m=>m.dist<=rad*1.2)
+    .filter(m=>{const k=m.nm+'|'+m.la.toFixed(4);if(seen.has(k))return false;seen.add(k);return true})
+    .sort((a,b)=>a.dist-b.dist);
+  cache[key]={t:now,d:out};try{localStorage.setItem(ck,JSON.stringify(cache))}catch(e){}
+  return out;
 }
+async function geoState(){try{const p=await navigator.permissions.query({name:'geolocation'});return p.state}catch(e){return 'prompt'}}
 function distTxt(m){return m<1000?nf(Math.round(m))+' '+T().mUnit:nf((m/1000).toFixed(1))+' '+T().km}
 function radarSVG(list,rad){
   const R=128,cx=150,cy=150;
@@ -973,6 +989,9 @@ function radarSVG(list,rad){
   <text x="150" y="40" text-anchor="middle" fill="#A6A9B0" font-size="11">${compass(0)}</text>
   <circle cx="${cx}" cy="${cy}" r="5" fill="#F4F0E9"/>${dots}</svg>`;
 }
+function mapsLink(pos){
+  return pos?`https://www.google.com/maps/search/mosque/@${pos.latitude},${pos.longitude},15z`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('مسجد قريب')}`;
+}
 function viewMosques(v){
   v.innerHTML=`<div class="row"><button class="btn ghost sm" id="mbk">${ar()?'‹ رجوع':'‹ Back'}</button><h1 style="margin:0;flex:1;text-align:center;font-size:20px">${T().mosques}</h1><span style="width:64px"></span></div>
   <div class="seg" id="mseg">${MW.map(([r,l])=>`<button data-r="${r}" class="${S.mrad===r?'on':''}">${l}</button>`).join('')}</div>
@@ -980,11 +999,21 @@ function viewMosques(v){
   <div class="src" style="margin-top:12px">${T().locNote}<br>${T().mosqueSrc}</div>`;
   $('#mbk').onclick=()=>{S.tab='home';render()};
   v.querySelectorAll('#mseg button').forEach(b=>b.onclick=()=>{S.mrad=+b.dataset.r;store.set('mrad',S.mrad);v.querySelectorAll('#mseg button').forEach(x=>x.classList.toggle('on',x===b));load()});
+  const failBox=(pos,msg)=>`<div class="card"><div class="err" style="margin:0">${msg}</div><div class="muted" style="margin-top:8px;font-size:13px">${T().lookupAlt}</div>
+    <div class="row" style="gap:8px;margin-top:12px"><a class="btn sm" style="flex:1;text-align:center;text-decoration:none;display:block" href="${mapsLink(pos)}" target="_blank" rel="noopener">${T().searchMaps}</a><button class="btn ghost sm" id="mrt" style="flex:1">${T().refresh}</button></div></div>`;
   const load=async()=>{
-    const B=$('#mbody');B.innerHTML=`<div class="spin">${T().searching}</div>`;
-    let pos;try{pos=await geoPos()}catch(e){B.innerHTML=`<div class="err">${T().locDenied}</div>`;return}
-    let list;try{list=await findMosques(pos.latitude,pos.longitude,S.mrad)}catch(e){list=[]}
-    if(!list.length){B.innerHTML=`<div class="muted">${T().noMosques}</div>`;return}
+    const B=$('#mbody');
+    const st=await geoState();
+    if(st!=='granted'&&!S.mgeo){
+      B.innerHTML=`<div class="card"><b>${T().whyLoc}</b><div class="muted" style="margin-top:8px;font-size:13px;line-height:1.8">${T().whyLocBody}</div>
+      <button class="btn" id="mgo" style="width:100%;margin-top:12px">${T().allowLoc}</button></div>`;
+      $('#mgo').onclick=()=>{S.mgeo=1;store.set('mgeo',1);load()};return;
+    }
+    B.innerHTML=`<div class="spin">${T().locating}</div>`;
+    let pos;try{pos=await geoPos()}catch(e){B.innerHTML=failBox(null,T().locDenied);$('#mrt').onclick=load;return}
+    B.innerHTML=`<div class="spin">${T().searching}<div class="muted" style="margin-top:8px;font-size:12px">${T().mayTake}</div></div>`;
+    let list;try{list=await findMosques(pos.latitude,pos.longitude,S.mrad)}catch(e){B.innerHTML=failBox(pos,T().lookupFail);$('#mrt').onclick=load;return}
+    if(!list.length){B.innerHTML=failBox(pos,T().noMosques);$('#mrt').onclick=load;return}
     B.innerHTML=`<div class="card">${radarSVG(list,S.mrad)}<div class="row muted" style="justify-content:center;font-size:12px;margin-top:6px">${T().mRadius}: ${distTxt(S.mrad)}</div></div>
     <div class="card" style="margin-top:10px">${list.slice(0,25).map((m,i)=>`<div class="orow" data-i="${i}"><div class="od"><b>${distTxt(m.dist)}</b><span>${compass(m.brg)}</span></div><div class="ot"><b>${esc(m.nm)}</b><div class="muted" style="font-size:12px">${m.dist<1000?T().nearby:''}</div></div><span class="gold">‹</span></div>`).join('')}</div>
     <div class="row" style="gap:8px;margin-top:10px"><button class="btn ghost sm" id="mref" style="flex:1">${T().refresh}</button><button class="btn sm" id="mopen" style="flex:1">${T().openMap}</button></div>`;

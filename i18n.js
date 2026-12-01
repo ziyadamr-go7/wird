@@ -29,11 +29,15 @@ window.I18N = {
     occasions:'المناسبات القادمة', daysLeft:'يوم', tomorrow:'غدًا', calRemind:'تذكير بالمناسبات',
     calRemindNote:'التذكير يعمل أثناء فتح التطبيق فقط.', moonNote:'التواريخ الهجرية محسوبة عبر Aladhan، وقد تختلف بحسب رؤية الهلال في كل بلد.',
     sections:'الأقسام', shareImg:'صورة', openMushaf:'المصحف',
+    whyLoc:'لماذا نطلب موقعك؟', whyLocBody:'نستخدم موقعك لعرض المساجد القريبة فقط. يُرسل الموقع إلى خدمة خرائط OpenStreetMap لجلب النتائج، ولا يُخزَّن عندنا.',
+    allowLoc:'متابعة', mayTake:'قد يستغرق البحث حتى نصف دقيقة.', lookupFail:'تعذّر جلب المساجد الآن.',
+    lookupAlt:'يمكنك البحث عنها في تطبيق الخرائط.', searchMaps:'ابحث في الخرائط',
+
     mosques:'المساجد القريبة', locating:'جارٍ تحديد موقعك…', locDenied:'تعذّر تحديد الموقع. اسمح بالوصول إلى الموقع من إعدادات المتصفح ثم أعد المحاولة.',
     searching:'جارٍ البحث عن المساجد…', noMosques:'لا توجد مساجد مسجّلة في هذا النطاق.', dirs:'الاتجاهات', openMap:'الخريطة',
     mRadius:'نطاق البحث', refresh:'تحديث', nearby:'قريب', mosque:'مسجد', mUnit:'م', km:'كم',
     locNote:'يُستخدم موقعك لجلب المساجد القريبة فقط، ويُرسل إلى خدمة الخرائط لهذا الغرض.',
-    mosqueSrc:'بيانات المساجد © مساهمو OpenStreetMap (Nominatim).',
+    mosqueSrc:'بيانات المساجد © مساهمو OpenStreetMap عبر Overpass API.',
 
 
     aboutTag:'القرآن · الأذكار · مواقيت الصلاة', aboutPwa:'تطبيق ويب قابل للتثبيت',
@@ -96,11 +100,15 @@ window.I18N = {
     occasions:'Upcoming occasions', daysLeft:'days', tomorrow:'Tomorrow', calRemind:'Occasion reminders',
     calRemindNote:'Reminders only fire while the app is open.', moonNote:'Hijri dates are computed via Aladhan and may differ by local moon sighting.',
     sections:'Sections', shareImg:'Image', openMushaf:'Mushaf',
+    whyLoc:'Why we ask for your location', whyLocBody:'Your location is used only to show nearby mosques. It is sent to the OpenStreetMap service to fetch results and is not stored by us.',
+    allowLoc:'Continue', mayTake:'The search can take up to 30 seconds.', lookupFail:'Could not load mosques right now.',
+    lookupAlt:'You can look for them in your maps app.', searchMaps:'Search maps',
+
     mosques:'Nearby mosques', locating:'Getting your location…', locDenied:'Could not get your location. Allow location access in your browser and try again.',
     searching:'Looking for mosques…', noMosques:'No mapped mosques within this range.', dirs:'Directions', openMap:'Map',
     mRadius:'Search radius', refresh:'Refresh', nearby:'nearby', mosque:'Mosque', mUnit:'m', km:'km',
     locNote:'Your location is used only to find nearby mosques and is sent to the map service for that purpose.',
-    mosqueSrc:'Mosque data © OpenStreetMap contributors (Nominatim).',
+    mosqueSrc:'Mosque data © OpenStreetMap contributors via the Overpass API.',
 
 
     aboutTag:'Quran · Athkar · Prayer times', aboutPwa:'Installable web app (PWA)',
