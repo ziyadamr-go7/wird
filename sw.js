@@ -1,4 +1,4 @@
-const V = 'wird-v2';
+const V = 'wird-v3';
 const SHELL = ['./', 'index.html', 'styles.css', 'i18n.js', 'app.js', 'manifest.webmanifest','adhkar.json',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => {

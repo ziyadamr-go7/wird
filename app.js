@@ -10,7 +10,7 @@ const S={
   lang:store.get('lang','ar'), theme:store.get('theme','dark'), method:store.get('method',5), school:store.get('school',0),
   loc:store.get('loc',{lat:30.0444,lon:31.2357,mine:false}), adj:store.get('adj',{Fajr:0,Dhuhr:0,Asr:0,Maghrib:0,Isha:0}),
   tr:store.get('tr','en.sahih'), tf:store.get('tf','none'), reciter:store.get('reciter','Alafasy_128kbps'),fx:store.get('fx','off'), qsize:store.get('qsize',30),
-  goal:store.get('goal',10), notif:store.get('notif',false), bm:store.get('bm',{}), read:store.get('read',{}), daily:store.get('daily',{}),
+  goal:store.get('goal',10), notif:store.get('notif',false), adhan:store.get('adhan',true), bm:store.get('bm',{}), read:store.get('read',{}), daily:store.get('daily',{}),
   pos:store.get('pos',null), dl:store.get('dl',false), tab:'home', qtab:'surah'
 };
 const T=()=>I18N[S.lang];
@@ -79,7 +79,11 @@ function nextPrayer(){
 }
 function cd(mins){const s=Math.max(0,Math.round(mins*60));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return nf([h,m,x].map(v=>String(v).padStart(2,'0')).join(':'))}
 let tick=null;
-function startTick(){clearInterval(tick);tick=setInterval(()=>{if(!PT)return;const e=$('#cd');const np=nextPrayer();if(e)e.textContent=cd(np.mins);if(np.mins<1/60&&S.notif)alertPrayer(np.k)},1000)}
+const ADHAN_URL='https://cdn.aladhan.com/audio/adhans/a1.mp3';
+function playAdhan(){try{const a=new Audio(ADHAN_URL);a.volume=1;a.play().catch(()=>toast(T().adhanBlocked))}catch(e){}}
+let lastAdhan='';
+function fireAdhan(k){const key=k+new Date().toDateString();if(lastAdhan===key)return;lastAdhan=key;playAdhan()}
+function startTick(){clearInterval(tick);tick=setInterval(()=>{if(!PT)return;const e=$('#cd');const np=nextPrayer();if(e)e.textContent=cd(np.mins);if(np.mins<1/60){if(S.notif)alertPrayer(np.k);if(S.adhan)fireAdhan(np.k)}},1000)}
 let lastAlert='';
 function alertPrayer(k){const key=k+new Date().toDateString();if(lastAlert===key||!('Notification'in window)||Notification.permission!=='granted')return;lastAlert=key;
   navigator.serviceWorker.ready.then(r=>r.showNotification(T().prayers[k],{body:ar()?'حان الآن وقت الصلاة':'It is time for prayer',icon:'icon-192.png'})).catch(()=>{})}
@@ -408,7 +412,9 @@ function viewMore(v){
    <div class="setrow"><label>${T().method}</label><select id="s_m">${opt(METHODS,S.method)}</select></div>
    <div class="setrow"><label>${T().school}</label><select id="s_sc"><option value="0" ${S.school==0?'selected':''}>${T().shafi}</option><option value="1" ${S.school==1?'selected':''}>${T().hanafi}</option></select></div>
    ${PR.map(k=>`<div class="setrow"><label>${T().adjust} · ${T().prayers[k]}</label><input type="number" id="adj_${k}" value="${S.adj[k]||0}" min="-30" max="30" style="width:80px"></div>`).join('')}
-   <div class="setrow"><label>${T().notif}</label><div class="sw ${S.notif?'on':''}" id="s_n"></div></div><div class="muted">${T().notifNote}</div>
+   <div class="setrow"><label>${T().notif}</label><div class="sw ${S.notif?'on':''}" id="s_n"></div></div>
+   <div class="setrow"><label>${T().adhanS}</label><div class="sw ${S.adhan?'on':''}" id="s_a"></div></div>
+   <div class="row"><span class="sp"></span><button class="btn ghost sm" id="s_at">${T().adhanTest}</button></div><div class="muted">${T().notifNote}</div>
   </div>
   <h2>${T().quran}</h2><div class="card">
    <div class="setrow"><label>${T().trans}</label><select id="s_tr">${['none',...Object.keys(TRS)].map(k=>`<option value="${k}" ${S.tr===k?'selected':''}>${k==='none'?T().none:TRS[k]}</option>`).join('')}</select></div>
@@ -432,6 +438,8 @@ function viewMore(v){
   on('s_g',e=>{S.goal=Math.max(1,+e.target.value||10);store.set('goal',S.goal)});
   $('#s_q').oninput=e=>{S.qsize=+e.target.value;store.set('qsize',S.qsize);applyTheme()};
   $('#s_n').onclick=async()=>{if(!S.notif){if(!('Notification'in window))return toast(T().notifNote);const p=await Notification.requestPermission();if(p!=='granted')return toast(T().notifNote);S.notif=true}else S.notif=false;store.set('notif',S.notif);$('#s_n').classList.toggle('on',S.notif)};
+  $('#s_a').onclick=()=>{S.adhan=!S.adhan;store.set('adhan',S.adhan);$('#s_a').classList.toggle('on',S.adhan)};
+  $('#s_at').onclick=()=>playAdhan();
   $('#dl').onclick=async()=>{
     const b=$('#dlb');let done=0;const eds=['quran-uthmani',...(S.tr!=='none'?[S.tr]:[]),...(S.tf!=='none'?[S.tf]:[])];
     try{await surahs();await apiFast(API+'/ayah/1/quran-uthmani');
