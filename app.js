@@ -53,7 +53,7 @@ function tabs(){
   $('#tabs').innerHTML=['home','quran','athkar','prayer','more'].map(k=>`<button data-t="${k}" class="${S.tab===k?'on':''}"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${T()[k]}</button>`).join('');
   $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;render()});
 }
-function render(){applyTheme();tabs();const v=$('#view');v.scrollTop=0;({home:viewHome,quran:viewQuran,athkar:viewAthkar,prayer:viewPrayer,more:viewMore})[S.tab](v)}
+function render(){applyTheme();tabs();const v=$('#view');v.scrollTop=0;({home:viewHome,quran:viewQuran,athkar:viewAthkar,prayer:viewPrayer,more:viewMore,qibla:viewQibla,calendar:viewCalendar})[S.tab](v)}
 
 // ---------- prayer ----------
 const dstr=d=>String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear();
@@ -96,8 +96,8 @@ async function viewHome(v){
   <div class="card"><div class="row"><b>${T().goal}</b><span class="sp"></span><span class="gold">${nf(Math.min(today,S.goal))} / ${nf(S.goal)} ${T().verses}</span></div><div class="bar" style="margin-top:10px"><i style="width:${Math.min(100,today/S.goal*100)}%"></i></div>
   <div class="muted" style="margin-top:8px">${T().progress}: ${nf(total)} ${T().of} ${nf(6236)}</div></div>
   <h2>${T().verseOfDay}</h2><div class="card verse-card" id="vod"><div class="spin">${T().loading}</div></div>
-  <div class="grid4">${[['athkar','✦',1],['tasbeeh','◎',1],['qibla','✧',0],['calendar','❖',0]].map(([k,i,on])=>`<div class="tile ${on?'live':''}" data-k="${k}" ${on?'':'style="opacity:.55"'}><div class="ic">${i}</div>${T()[k]}${on?'':`<span class="soon">${T().soon}</span>`}</div>`).join('')}</div>`;
-  v.querySelectorAll('.tile.live').forEach(e=>e.onclick=()=>{S.tab='athkar';S.atab=e.dataset.k==='tasbeeh'?'tas':'adk';render()});
+  <div class="grid4">${[['athkar','☼'],['tasbeeh','◎'],['qibla','🕋'],['calendar','❖']].map(([k,i])=>`<div class="tile live" data-k="${k}"><div class="ic">${i}</div>${T()[k]}</div>`).join('')}</div>`;
+  v.querySelectorAll('.tile.live').forEach(e=>e.onclick=()=>{const k=e.dataset.k;if(k==='tasbeeh'){S.tab='athkar';S.atab='tas'}else if(k==='athkar'){S.tab='athkar';S.atab='adk'}else{S.tab=k}render()});
   const cont=$('#cont');
   if(pos){const sl=await surahs().catch(()=>null);const s=sl&&sl.find(x=>x.number===pos.s);
     cont.innerHTML=`<div class="row"><div><div class="muted">${T().continue}</div><b>${s?(ar()?s.name:s.englishName):''}</b> <span class="gold">${nf(pos.s)}:${nf(pos.n)}</span></div><span class="sp"></span><button class="btn sm" id="goc">${T().continue}</button></div>`;
@@ -117,7 +117,7 @@ async function viewHome(v){
 
 // ---------- quran list ----------
 async function viewQuran(v){
-  v.innerHTML=`<h1>${T().quran}</h1><div class="seg" id="qs">${['surah','juz','saved'].map(k=>`<button data-k="${k}" class="${S.qtab===k?'on':''}">${k==='surah'?T().surahs:k==='juz'?T().juz:T().saved}</button>`).join('')}</div>
+  v.innerHTML=`<h1>${T().quran}</h1><div class="mushaf"><div class="mframe"><div class="morn">﴿ ✦ ﴾</div><div class="mt">${ar()?'القرآن الكريم':'The Holy Quran'}</div><div class="ms">${T().mushafSub}</div><div class="morn">✦</div></div></div><div class="seg" id="qs">${['surah','juz','saved'].map(k=>`<button data-k="${k}" class="${S.qtab===k?'on':''}">${k==='surah'?T().surahs:k==='juz'?T().juz:T().saved}</button>`).join('')}</div>
   <input class="search" id="q" placeholder="${T().searchPh}" ${S.qtab==='surah'?'':'hidden'}><div id="ql" class="list"><div class="spin">${T().loading}</div></div>`;
   $('#qs').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.qtab=b.dataset.k;viewQuran(v)});
   const L=$('#ql');
@@ -305,7 +305,7 @@ function openAdk(c){
   const draw=()=>{
     const s=st();const done=c.a.filter((x,i)=>(s[i]||0)>=x.n).length;
     rv.innerHTML=`<div class="rhead"><button class="btn ghost sm" id="rb">${ar()?'‹ رجوع':'‹ Back'}</button><div class="tt"><b style="font-size:19px">${esc(c.c)}</b><span class="muted">${nf(done)} / ${nf(c.a.length)}</span></div><button class="btn ghost sm" id="rr">↺</button></div>
-    <div class="rbody" style="padding-bottom:40px"><div class="bar" style="margin-bottom:12px"><i style="width:${done/c.a.length*100}%"></i></div>${c.a.map((x,i)=>{const n=s[i]||0,ok=n>=x.n;return`<div class="dh ${ok?'ok':''}" data-i="${i}"><div class="dt">${esc(x.t)}</div><div class="row"><span class="chip">${ar()?'التكرار':'Repeat'}: ${nf(x.n)}</span><span class="sp"></span><button class="cbtn">${ok?'✓':nf(n)+' / '+nf(x.n)}</button></div></div>`}).join('')}
+    <div class="rbody" style="padding-bottom:40px"><div class="aring"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" class="bg"/><circle cx="42" cy="42" r="36" class="fg" style="stroke-dasharray:${done/c.a.length*226.2} 226.2"/></svg><div class="art"><b>${nf(done)}</b><span>/ ${nf(c.a.length)}</span></div></div>${c.a.map((x,i)=>{const n=s[i]||0,ok=n>=x.n;return`<div class="dh ${ok?'ok':''}" data-i="${i}"><div class="dt">${esc(x.t)}</div><div class="row"><span class="chip">${ar()?'التكرار':'Repeat'}: ${nf(x.n)}</span><span class="sp"></span><button class="cbtn">${ok?'✓':nf(n)+' / '+nf(x.n)}</button></div></div>`}).join('')}
     <div class="src">${ar()?'حصن المسلم، القحطاني':'Hisn al-Muslim, al-Qahtani'}</div></div>`;
     $('#rb').onclick=()=>{rv.hidden=true;document.body.style.overflow=''};
     $('#rr').onclick=()=>{if(confirm(ar()?'إعادة عدّ هذا القسم؟':'Reset this section?')){S.adk[dayK()][c.id]={};store.set('adk',S.adk);draw()}};
@@ -318,6 +318,7 @@ function viewTas(B){
   const days=Array.from({length:7},(_,i)=>{const d=new Date(Date.now()-i*864e5).toDateString();return [d,t.h[d]||0]}).reverse(),mx=Math.max(1,...days.map(x=>x[1]));
   B.innerHTML=`<div class="${t.min?'tmin':''}" id="tw"><div class="row tctl"><select id="tp" style="flex:1" class="search">${PHR.map((p,i)=>`<option value="${i}" ${t.phrase==i?'selected':''}>${p[ar()?0:1]}</option>`).join('')}</select><select id="tg" class="search" style="width:34%">${[33,99,100,'c'].map(x=>`<option value="${x}" ${t.target==x||(x==='c'&&![33,99,100].includes(t.target))?'selected':''}>${x==='c'?(ar()?'مخصص':'Custom'):nf(x)}</option>`).join('')}</select></div>
   <div class="tring"><button id="tb"><div class="tn">${cur}</div><div class="muted">/ ${nf(t.target)}</div><div class="tph" style="font-family:var(--quran)">${PHR[t.phrase][0]}</div></button></div>
+  <div class="beads">${Array.from({length:Math.min(t.target,99)},(_,i)=>`<i class="${i<cur?'on':''}"></i>`).join('')}</div>
   <div class="row tctl" style="justify-content:center;gap:12px"><button class="btn ghost" id="tz">↺ ${ar()?'تصفير':'Reset'}</button><button class="btn ghost" id="tm">${ar()?'وضع التركيز':'Focus mode'}</button></div>
   <div class="card tctl" style="margin-top:14px"><div class="row"><b>${ar()?'إحصائيات':'Statistics'}</b><span class="sp"></span><span class="gold">${ar()?'اليوم':'Today'}: ${nf(today)} · ${ar()?'الإجمالي':'All time'}: ${nf(life)}</span></div>
   <div class="hist">${days.map(([d,n])=>`<div><i style="height:${n/mx*60+2}px"></i><span>${nf(new Date(d).getDate())}</span></div>`).join('')}</div></div></div>`;
@@ -337,8 +338,62 @@ async function viewPrayer(v){
   <div class="muted" style="margin-top:8px">${T().method}: ${METHODS[S.method][ar()?0:1]}</div><div class="muted">${T().delay}</div></div>`;
   $('#gl').onclick=()=>{if(!navigator.geolocation)return toast(T().setLoc);navigator.geolocation.getCurrentPosition(p=>{S.loc={lat:p.coords.latitude,lon:p.coords.longitude,mine:true};store.set('loc',S.loc);PT=null;viewPrayer(v)},()=>toast(T().setLoc),{timeout:10000})};
   try{if(!PT)await loadPT();if(S.tab!=='prayer')return;const np=nextPrayer();$('#np').textContent=T().prayers[np.k]+' · '+fmt(np.tm);$('#cd').textContent=cd(np.mins);$('#hj').textContent=hijriText();
-    $('#plist').innerHTML=['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Isha'].map(k=>`<div class="setrow"><label ${k===np.k?'class="gold"':''}>${T().prayers[k]}</label><b style="font-variant-numeric:tabular-nums">${fmt(PT.t[k])}</b></div>`).join('');startTick()}
+    $('#plist').innerHTML=['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Isha'].map(k=>`<div class="setrow ${k===np.k?'nextp':''}"><label ${k===np.k?'class="gold"':''}>${T().prayers[k]}</label><b style="font-variant-numeric:tabular-nums">${fmt(PT.t[k])}</b></div>`).join('');startTick()}
   catch(e){$('#plist').innerHTML=`<div class="err">${T().loadErr}</div>`}
+}
+
+
+// ---------- qibla ----------
+function qiblaBearing(lat,lon){const k1=21.422487*Math.PI/180,k2=39.826206*Math.PI/180,p1=lat*Math.PI/180,dl=(39.826206-lon)*Math.PI/180;const b=Math.atan2(Math.sin(dl),Math.cos(p1)*Math.tan(k1)-Math.sin(p1)*Math.cos(dl));return (b*180/Math.PI+360)%360}
+function dialSVG(b){let t='';for(let i=0;i<72;i++){const a=i*5*Math.PI/180,r1=i%18===0?120:130,r2=138,x1=150+r1*Math.sin(a),y1=150-r1*Math.cos(a),x2=150+r2*Math.sin(a),y2=150-r2*Math.cos(a);t+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${i%18===0?'#C8A66A':'#3A4C74'}" stroke-width="${i%18===0?2:1}"/>`}
+  t+=`<text x="150" y="34" fill="#C8A66A" font-size="15" text-anchor="middle" font-weight="700">N</text>`;
+  const a=b*Math.PI/180,nx=150+104*Math.sin(a),ny=150-104*Math.cos(a);
+  t+=`<line x1="150" y1="150" x2="${nx}" y2="${ny}" stroke="#C8A66A" stroke-width="3.5"/><circle cx="150" cy="150" r="146" fill="none" stroke="#C8A66A" stroke-width="2"/><circle cx="150" cy="150" r="104" fill="none" stroke="#2A3A5C" stroke-width="1"/><circle cx="${nx}" cy="${ny}" r="6" fill="#C8A66A"/>`;return t}
+let qH=null;
+async function viewQibla(v){
+  const b=qiblaBearing(S.loc.lat,S.loc.lon);
+  v.innerHTML=`<h1>${T().qibla}</h1><div class="card" style="text-align:center">
+  <div class="dialwrap" id="dw"><svg viewBox="0 0 300 300" id="dial">${dialSVG(b)}</svg><div class="kaaba"><span></span></div></div>
+  <div class="qdeg" id="qd">${nf(Math.round(b))}°</div>
+  <div class="muted">${T().qiblaDir} · ${S.loc.mine?T().locMine:T().locDefault}</div>
+  <div class="row" style="margin-top:14px;justify-content:center;gap:10px"><button class="btn sm" id="ql">${T().useLoc}</button><button class="btn ghost sm" id="qc">${T().liveCompass}</button></div>
+  <div class="muted" id="qnote" style="margin-top:10px">${T().staticNote}</div></div>`;
+  $('#ql').onclick=()=>{if(!navigator.geolocation)return toast(T().setLoc);navigator.geolocation.getCurrentPosition(p=>{S.loc={lat:p.coords.latitude,lon:p.coords.longitude,mine:true};store.set('loc',S.loc);PT=null;viewQibla(v)},()=>toast(T().setLoc),{timeout:10000})};
+  const stopC=()=>{if(qH){window.removeEventListener('deviceorientationabsolute',qH,true);window.removeEventListener('deviceorientation',qH,true);qH=null;$('#qc').textContent=T().liveCompass;$('#dial').style.transform='';$('#qnote').textContent=T().staticNote}};
+  $('#qc').onclick=async()=>{
+    if(qH)return stopC();
+    try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')return toast(T().compassNo)}}catch(e){}
+    let seen=false;
+    qH=e=>{let h=null;if(typeof e.webkitCompassHeading==='number')h=e.webkitCompassHeading;else if(e.absolute&&typeof e.alpha==='number')h=360-e.alpha;
+      if(h==null)return;seen=true;$('#dial').style.transform=`rotate(${-h}deg)`;$('#qd').textContent=nf(Math.round(h))+'° ↑N'};
+    window.addEventListener('deviceorientationabsolute',qH,true);window.addEventListener('deviceorientation',qH,true);
+    $('#qc').textContent=T().stopCompass;$('#qnote').textContent=ar()?'أدر هاتفك حتى يصبح الهلال الذهبي أمامك':'Turn your phone until the gold marker points ahead';
+    setTimeout(()=>{if(!seen&&qH){stopC();toast(T().compassNo)}},4000);
+  };
+}
+
+// ---------- hijri calendar ----------
+S.cal=S.cal||null;
+async function viewCalendar(v){
+  v.innerHTML=`<h1>${T().hijriCal}</h1><div class="card" id="cal"><div class="spin">${T().loading}</div></div><div class="mosqfoot"></div>`;
+  if(!PT){try{await loadPT()}catch(e){}}
+  const hj=PT&&PT.hijri;
+  if(!S.cal)S.cal={m:hj?+hj.month.number:6,y:hj?+hj.year:1448};
+  const draw=async()=>{
+    const C=$('#cal');C.innerHTML=`<div class="spin">${T().loading}</div>`;
+    let g;try{g=(await api(`${ALA}/hToGCalendar/${S.cal.m}/${S.cal.y}`)).data}catch(e){C.innerHTML=`<div class="err">${T().loadErr}</div>`;return}
+    const WD=ar()?['سبت','أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة']:['Sat','Sun','Mon','Tue','Wed','Thu','Fri'];
+    const wmap={Saturday:0,Sunday:1,Monday:2,Tuesday:3,Wednesday:4,Thursday:5,Friday:6};
+    const off=wmap[g[0].gregorian.weekday.en]||0;
+    const tHj=(hj&&+hj.month.number===S.cal.m&&+hj.year===S.cal.y)?+hj.day:-1;
+    let cells='';for(let i=0;i<off;i++)cells+='<span></span>';
+    cells+=g.map(d=>`<span class="cd ${+d.hijri.day===tHj?'today':''}"><b>${nf(+d.hijri.day)}</b><i>${nf(+d.gregorian.day)}</i></span>`).join('');
+    C.innerHTML=`<div class="row"><button class="btn ghost sm" id="cp">‹</button><b>${ar()?g[0].hijri.month.ar:g[0].hijri.month.en} ${nf(S.cal.y)} ${T().hijri}</b><button class="btn ghost sm" id="cn">›</button></div>
+    <div class="cgrid">${WD.map(w=>`<span class="cwh">${w}</span>`).join('')}${cells}</div>
+    <div class="src" style="margin-top:10px">${T().calSrc}</div>`;
+    $('#cp').onclick=()=>{S.cal.m--;if(S.cal.m<1){S.cal.m=12;S.cal.y--}draw()};
+    $('#cn').onclick=()=>{S.cal.m++;if(S.cal.m>12){S.cal.m=1;S.cal.y++}draw()};
+  };draw();
 }
 
 // ---------- more ----------
@@ -387,7 +442,7 @@ function viewMore(v){
 
 // init
 const H=location.hash.slice(1);
-if(['home','quran','athkar','prayer','more','tas','adk1'].includes(H)){S.tab=(H==='tas'||H==='adk1')?'athkar':H;if(H==='tas')S.atab='tas'}
+if(['home','quran','athkar','prayer','more','qibla','calendar','tas','adk1'].includes(H)){S.tab=(H==='tas'||H==='adk1')?'athkar':H;if(H==='tas')S.atab='tas'}
 applyTheme();render();
 if(H==='adk1')setTimeout(async()=>{const D=await adkData();openAdk(D[0])},400);
 if(H.startsWith('read')){const m=H.match(/read(\d+)(?:-(\d+))?/);setTimeout(()=>openReader({type:'surah',id:+m[1],focus:m[2]?+m[2]:0}),300)}

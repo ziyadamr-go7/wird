@@ -137,3 +137,42 @@ html[dir=rtl] .hero .nm{direction:rtl}
 .player{flex-wrap:wrap}
 .player .prow{display:flex;gap:8px;width:100%;order:2}
 .player .prow select{flex:1}
+
+/* --- board-style adoption --- */
+.hero{background:linear-gradient(160deg,#7E2A46 0%,#70243D 45%,#4A1630 100%);border:1px solid rgba(200,166,106,.35)}
+.hero::before{content:"";position:absolute;inset-inline:0;bottom:0;height:74px;background:url('mosque.png') bottom center/cover no-repeat;opacity:.30;pointer-events:none}
+.hero .ptimes{position:relative;z-index:1}
+html[data-theme=light] .hero{background:linear-gradient(160deg,#7E2A46,#70243D 50%,#4A1630)}
+.setrow.nextp{background:linear-gradient(90deg,rgba(112,36,61,.75),rgba(112,36,61,.35));border:1px solid rgba(200,166,106,.4);border-radius:12px}
+.setrow.nextp b{color:var(--accent)}
+.beads{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:16px auto 0;max-width:340px}
+.beads i{width:11px;height:11px;border-radius:50%;background:#26365A;border:1px solid #3A4C74;transition:background .12s}
+.beads i.on{background:var(--gold);border-color:var(--gold);box-shadow:0 0 6px rgba(200,166,106,.55)}
+.aring{position:relative;width:84px;height:84px;margin:4px auto 14px}
+.aring svg{width:84px;height:84px;transform:rotate(-90deg)}
+.aring circle{fill:none;stroke-width:7}
+.aring .bg{stroke:#26365A}
+.aring .fg{stroke:var(--gold);stroke-linecap:round}
+.aring .art{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px}
+.aring .art b{font-size:20px;color:var(--accent)}
+.aring .art span{color:var(--muted);font-size:11px}
+.mushaf{border:1px solid rgba(200,166,106,.55);border-radius:20px;padding:6px;margin-bottom:14px;background:linear-gradient(160deg,rgba(112,36,61,.28),rgba(16,28,53,.4))}
+.mframe{border:1px solid rgba(200,166,106,.35);border-radius:15px;padding:18px 10px;text-align:center}
+.mushaf .mt{font-size:26px;font-family:var(--quran);color:var(--accent)}
+.mushaf .ms{color:var(--muted);font-size:13px;margin-top:4px}
+.mushaf .morn{color:var(--accent);opacity:.7;font-size:13px}
+.dialwrap{position:relative;width:min(300px,80vw);margin:0 auto}
+.dialwrap svg{width:100%;height:auto;transition:transform .12s linear}
+.kaaba{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.kaaba span{display:block;width:46px;height:46px;background:#0B1322;border:2px solid var(--gold);border-radius:5px;position:relative}
+.kaaba span::after{content:"";position:absolute;left:0;right:0;top:10px;height:6px;background:var(--gold)}
+.qdeg{direction:ltr;unicode-bidi:isolate;font-size:44px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;margin-top:8px}
+.cgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px;text-align:center}
+.cwh{color:var(--accent);font-size:11px;padding:4px 0}
+.cd{padding:7px 0;border-radius:9px;display:flex;flex-direction:column;line-height:1.2}
+.cd b{font-size:16px}
+.cd i{font-style:normal;font-size:10px;color:var(--muted)}
+.cd.today{background:linear-gradient(160deg,#7E2A46,#70243D);border:1px solid var(--accent)}
+.cd.today b,.cd.today i{color:var(--ivory)}
+.mosqfoot{height:80px;background:url('mosque.png') bottom center/cover no-repeat;opacity:.25;margin-top:16px;border-radius:12px}
+.src{color:var(--muted);font-size:11px;text-align:center}
