@@ -24,6 +24,18 @@ window.I18N = {
     srcAudio: 'التلاوات: عبر EveryAyah.com، ولكل قارئ اسمه. التأثيرات الصوتية (صدى وصدى القاعات) تُضاف على جهازك ولا تغيّر ملف التلاوة.',
     srcPrayer: 'مواقيت الصلاة: واجهة Aladhan (api.aladhan.com)، والافتراضي طريقة الهيئة المصرية العامة للمساحة.',
     readN: 'قرأت', of: 'من', offline: 'غير متصل', setLoc: 'تعذر تحديد الموقع، استخدمنا القاهرة.',
+    reciters:'القرّاء',khatma:'الختمة',myKhatma:'ختمتي',choosePlan:'اختر ختمة',days:'يوم',daysP:'أيام',dailyWird:'الورد اليومي',
+    juzOne:'جزء',juzTwo:'جزءان',ajza:'أجزاء',approx:'تقريبًا',khDone:'الختمات المكتملة',khToday:'ورد اليوم',khBoard:'لوحة الختمة',
+    khComplete:'ما شاء الله، ختمة مكتملة! تقبّل الله منك.',khNew:'خطة جديدة',khNewQ:'إنهاء الخطة الحالية وبدء خطة جديدة؟',readNow:'اقرأ الآن',startedOn:'بدأت في',dayOf:'اليوم',
+    worship:'متابعة العبادات',wPrayers:'الصلوات',wAthkar:'الأذكار',wRead:'القراءة',prayed:'صلّيت',
+    mixer:'الأصوات',volQuran:'صوت التلاوة',volAmb:'صوت الخلفية',openIt:'فتح',
+    ambNote:'تعمل الأصوات والتطبيق مفتوح، وتتوقف مع قفل الشاشة على الآيفون. الأصوات مولّدة على جهازك.',
+    dl:'تحميل',dlStart:'جارٍ التحميل…',dlOk:'تم التحميل',surahCount:'سورة',recorded:'السور المسجلة',soonT:'قريبًا',
+    fav:'أذكاري',allAdhkar:'كل الأقسام',asma:'أسماء الله الحسنى',votd:'آية وتفسير',noFav:'لا مفضلة بعد. اضغط ♡ على أي ذكر ليظهر هنا.',
+    duha:'صلاة الضحى',nahy:'أوقات النهي عن الصلاة',approxNote:'أوقات تقريبية مُحتسبة من مواقيت اليوم، للاسترشاد.',
+    photoNote:'صور الشيوخ من ويكيميديا كومنز بتراخيص حرة؛ نسخة المتجر ستحتاج صورًا مرخّصة رسميًا.',
+    srcW2q:'تلاوات صفحات القرّاء: Way2Quran.com وMP3Quran.net وEveryAyah.com، باسم كل شيخ.',omarNote:'سجّل ٥١ سورة حتى الآن',
+    juzWird:{q:'ربع جزء',h:'نصف جزء',tq:'ثلاثة أرباع جزء'},
     delay: 'قد تختلف الدقائق عن الإعلان المحلي'
   },
   en: {
@@ -51,6 +63,18 @@ window.I18N = {
     srcAudio: 'Recitations: served by EveryAyah.com, each credited to its reciter. Sound effects (reverb, echo) are added on your device and do not alter the recording.',
     srcPrayer: 'Prayer times: Aladhan API (api.aladhan.com), default method Egyptian General Authority of Survey.',
     readN: 'Read', of: 'of', offline: 'Offline', setLoc: 'Could not get your location, using Cairo.',
+    reciters:'Reciters',khatma:'Khatma',myKhatma:'My khatma',choosePlan:'Choose a plan',days:'day',daysP:'days',dailyWird:'Daily wird',
+    juzOne:'1 juz',juzTwo:'2 ajzaa',ajza:'ajzaa',approx:'approx.',khDone:'Completed khatmas',khToday:"Today's wird",khBoard:'Khatma board',
+    khComplete:'MashaAllah, khatma complete! May Allah accept it.',khNew:'New plan',khNewQ:'End the current plan and start a new one?',readNow:'Read now',startedOn:'Started',dayOf:'Day',
+    worship:'Worship tracker',wPrayers:'Prayers',wAthkar:'Athkar',wRead:'Reading',prayed:'Prayed',
+    mixer:'Sounds',volQuran:'Recitation volume',volAmb:'Background volume',openIt:'Open',
+    ambNote:'Sounds play while the app is open and stop when the screen locks on iOS. Sounds are generated on your device.',
+    dl:'Download',dlStart:'Downloading…',dlOk:'Downloaded',surahCount:'surahs',recorded:'Recorded surahs',soonT:'Soon',
+    fav:'My adhkar',allAdhkar:'All sections',asma:'The 99 Names',votd:'Verse & tafsir',noFav:'No favorites yet. Tap ♡ on any dhikr.',
+    duha:'Duha prayer',nahy:'Times when prayer is avoided',approxNote:"Approximate, computed from today's prayer times.",
+    photoNote:'Reciter photos from Wikimedia Commons under free licenses; the store release will need officially licensed images.',
+    srcW2q:'Reciter-page audio: Way2Quran.com, MP3Quran.net and EveryAyah.com, each credited to its sheikh.',omarNote:'51 surahs recorded so far',
+    juzWird:{q:'1/4 juz',h:'1/2 juz',tq:'3/4 juz'},
     delay: 'Minutes may differ from local announcements'
   }
 };
