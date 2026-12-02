@@ -12,7 +12,7 @@ const S={
   tr:store.get('tr','en.sahih'), tf:store.get('tf','none'), reciter:store.get('reciter','Alafasy_128kbps'),fx:store.get('fx','off'), qsize:store.get('qsize',30), amode:store.get('amode','full'),
   goal:store.get('goal',10), notif:store.get('notif',false), adhan:store.get('adhan',true), bm:store.get('bm',{}), read:store.get('read',{}), daily:store.get('daily',{}),
   pos:store.get('pos',null), dl:store.get('dl',false), tab:'home', qtab:'surah', calr:store.get('calr',false), calNext:store.get('calNext',null), mgeo:store.get('mgeo',0),
-  vol:store.get('vol',1), avol:store.get('avol',.55), amb:store.get('amb',[]), kh:store.get('kh',{plan:0,read:{},done:0}), pray:store.get('pray',{}), fav:store.get('fav',{})
+  vol:store.get('vol',1), avol:store.get('avol',.55), amb:store.get('amb',[]), kh:store.get('kh',{plan:0,read:{},done:0}), pray:store.get('pray',{}), fav:store.get('fav',{}), notes:store.get('notes',{}), hfz:store.get('hfz',{map:{},srs:{},scores:[]}), speed:store.get('speed',1), repn:store.get('repn',0), khRem:store.get('khRem',false), chal:store.get('chal',{days:{}})
 };
 const T=()=>I18N[S.lang];
 const ar=()=>S.lang==='ar';
@@ -54,7 +54,7 @@ function tabs(){
   $('#tabs').innerHTML=['home','quran','athkar','prayer','more'].map(k=>`<button data-t="${k}" class="${S.tab===k?'on':''}"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${T()[k]}</button>`).join('');
   $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;render()});
 }
-function render(){applyTheme();tabs();const v=$('#view');v.scrollTop=0;({home:viewHome,quran:viewQuran,athkar:viewAthkar,prayer:viewPrayer,more:viewMore,qibla:viewQibla,calendar:viewCalendar,tracker:viewTracker,quiz:viewQuiz,stories:viewStories,heart:viewHeart,mosques:viewMosques})[S.tab](v)}
+function render(){applyTheme();tabs();const v=$('#view');v.scrollTop=0;({home:viewHome,quran:viewQuran,athkar:viewAthkar,prayer:viewPrayer,more:viewMore,qibla:viewQibla,calendar:viewCalendar,tracker:viewTracker,quiz:viewQuiz,stories:viewStories,heart:viewHeart,mosques:viewMosques,hifz:v=>{S.qtab='hifz';viewQuran(v)},votd:viewVotd,themes:viewThemes})[S.tab](v)}
 
 // ---------- prayer ----------
 const dstr=d=>String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear();
@@ -121,7 +121,7 @@ async function viewHome(v){
   <div class="card" id="wtr" style="cursor:pointer"></div>
   <h2>${T().verseOfDay}</h2><div class="card verse-card" id="vod"><div class="spin">${T().loading}</div></div>
   <div class="grid4">${[['athkar','☼'],['tasbeeh','◎'],['qibla','🕋'],['calendar','❖']].map(([k,i])=>`<div class="tile live" data-k="${k}"><div class="ic">${i}</div>${T()[k]}</div>`).join('')}</div>
-  <div class="grid3">${[['heart','💌'],['quiz','🧠'],['stories','📖'],['tracker','📊'],['mosques','📍'],['calendar','❖']].map(([k,i])=>`<div class="tile live" data-k="${k}"><div class="ic">${i}</div>${T()[k]}</div>`).join('')}</div>`;
+  <div class="grid3">${[['heart','💌'],['quiz','🧠'],['stories','📖'],['tracker','📊'],['mosques','📍'],['hifz','🎓'],['themes','🕊'],['calendar','❖']].map(([k,i])=>`<div class="tile live" data-k="${k}"><div class="ic">${i}</div>${T()[k]}</div>`).join('')}</div>`;
   v.querySelectorAll('.tile.live').forEach(e=>e.onclick=()=>{const k=e.dataset.k;if(k==='tasbeeh'){S.tab='athkar';S.atab='tas'}else if(k==='athkar'){S.tab='athkar';S.atab='adk'}else{S.tab=k}render()});
   const cont=$('#cont');
   if(pos){const sl=await surahs().catch(()=>null);const s=sl&&sl.find(x=>x.number===pos.s);
@@ -137,7 +137,7 @@ async function viewHome(v){
   try{const [q,t]=await Promise.all([apiFast(`${API}/ayah/${n}/quran-uthmani`),apiFast(`${API}/ayah/${n}/${S.tr==='none'?'en.sahih':S.tr}`)]);
     if(S.tab!=='home')return;const a=q.data,sn=ar()?a.surah.name:a.surah.englishName;
     $('#vod').innerHTML=`<div class="ar">${esc(a.text.replace(/^\ufeff/,''))}</div><div class="tr">${esc(t.data.text)}</div><div class="ref">${sn} ${nf(a.surah.number)}:${nf(a.numberInSurah)} · ${TRS[S.tr==='none'?'en.sahih':S.tr]}</div>`;
-    $('#vod').onclick=()=>openReader({type:'surah',id:a.surah.number,focus:a.numberInSurah})}
+    $('#vod').onclick=()=>{S.tab='votd';render()}}
   catch(e){$('#vod').innerHTML=`<div class="err">${T().loadErr}</div>`}
 }
 
@@ -170,18 +170,22 @@ function khCard(el){
   }
   const pct=khPct();const next=[...Array(30)].map((_,i)=>i+1).find(j=>!k.read[j])||30;
   el.innerHTML=`<div class="row"><div><b>${T().myKhatma} · ${nf(k.plan)} ${k.plan===3||k.plan===6||k.plan===7?T().daysP:T().days}</b><div class="muted">${T().dayOf} ${nf(Math.min(khDayN(),k.plan))} · ${T().khToday}: ${ar()?'الجزء':'Juz'} ${nf(next)}</div></div><span class="sp"></span><div class="aring" style="width:64px;height:84px;margin:0"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" class="bg"/><circle cx="42" cy="42" r="36" class="fg" style="stroke-dasharray:${pct/100*226.2} 226.2"/></svg><div class="art"><b>${nf(pct)}٪</b></div></div></div>
-  <div class="row" style="margin-top:10px"><button class="btn sm" id="khr">${T().readNow} (${T().juz||'الجزء'} ${nf(next)})</button><button class="btn ghost sm" id="khb">${T().khBoard}</button></div>`;
+  <div class="row" style="margin-top:10px"><button class="btn sm" id="khr">${T().readNow} (${T().juz||'الجزء'} ${nf(next)})</button><button class="btn ghost sm" id="khb">${T().khBoard}</button></div>
+  <div class="setrow" style="margin-top:4px"><label>${T().khRem}</label><div class="sw ${S.khRem?'on':''}" id="khrm"></div></div>`;
   $('#khr').onclick=()=>openReader({type:'juz',id:next});
   $('#khb').onclick=()=>khBoard();
+  const rm=el.querySelector('#khrm');if(rm)rm.onclick=async()=>{if(!S.khRem){if(!('Notification'in window))return toast(T().notifNote);const p=await Notification.requestPermission();if(p!=='granted')return toast(T().notifNote);S.khRem=true}else S.khRem=false;store.set('khRem',S.khRem);rm.classList.toggle('on',S.khRem)};
 }
 function khPicker(){
   rv.hidden=false;document.body.style.overflow='hidden';
   rv.innerHTML=`<div class="rhead"><button class="btn ghost sm" id="rb">${ar()?'‹ رجوع':'‹ Back'}</button><div class="tt"><b style="font-size:19px">${T().khatma}</b><span class="muted">${T().khDone}: ${nf(S.kh.done||0)}</span></div><span style="width:64px"></span></div>
   <div class="rbody" style="padding-bottom:40px"><div class="card" style="text-align:center"><b style="font-size:18px">${ar()?'ابدأ رحلتك مع القرآن':'Start your Quran journey'}</b><div class="muted" style="margin-top:6px">${ar()?'اختر وردك اليومي أو موعد إتمام الختمة، وسنرتّب لك القراءة.':'Pick your daily wird or completion date and we will schedule your reading.'}</div></div>
   ${KDAYS.map(d=>`<div class="krow" data-d="${d}"><div class="kd"><b>${nf(d)}</b><span>${[3,6,7].includes(d)?T().daysP:T().days}</span></div><div class="kw">${T().dailyWird}: ${wirdTxt(d)}</div><span class="gold">‹</span></div>`).join('')}
+  <div class="krow" id="kcust"><div class="kd"><b>✎</b><span>${ar()?'مخصص':'Custom'}</span></div><div class="kw"><input type="number" id="kcd" min="1" max="240" placeholder="${ar()?'عدد الأيام':'Days'}" style="width:100px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ivory)"></div><span class="gold">‹</span></div>
   <div class="src" style="margin-top:12px">${ar()?'حدود الأجزاء من واجهة AlQuran.cloud (meta).':'Juz boundaries from the AlQuran.cloud API (meta).'}</div></div>`;
   $('#rb').onclick=()=>{rv.hidden=true;document.body.style.overflow=''};
-  rv.querySelectorAll('.krow').forEach(e=>e.onclick=()=>{S.kh.plan=+e.dataset.d;S.kh.start=Date.now();S.kh.read={};store.set('kh',S.kh);rv.hidden=true;document.body.style.overflow='';render();toast(ar()?'بدأت الختمة، بالتوفيق':'Khatma started, good luck')});
+  rv.querySelectorAll('.krow[data-d]').forEach(e=>e.onclick=()=>{S.kh.plan=+e.dataset.d;S.kh.start=Date.now();S.kh.read={};store.set('kh',S.kh);rv.hidden=true;document.body.style.overflow='';render();toast(ar()?'بدأت الختمة، بالتوفيق':'Khatma started, good luck')});
+  $('#kcust').onclick=e=>{if(e.target.id==='kcd')return;const d=+($('#kcd').value||0);if(!(d>=1&&d<=240)){toast(ar()?'اكتب عدد الأيام أولًا':'Enter the number of days first');return}S.kh.plan=d;S.kh.start=Date.now();S.kh.read={};store.set('kh',S.kh);rv.hidden=true;document.body.style.overflow='';render();toast(ar()?'بدأت الختمة، بالتوفيق':'Khatma started, good luck')};
 }
 async function khBoard(){
   const sl=await surahs().catch(()=>[]);
@@ -200,17 +204,20 @@ async function khBoard(){
 
 // ---------- quran list ----------
 async function viewQuran(v){
-  v.innerHTML=`<h1>${T().quran}</h1><div class="mushaf"><div class="mframe"><div class="morn">﴿ ✦ ﴾</div><div class="mt">${ar()?'القرآن الكريم':'The Holy Quran'}</div><div class="ms">${T().mushafSub}</div><div class="morn">✦</div></div></div><div class="seg" id="qs">${['surah','juz','reciters','saved'].map(k=>`<button data-k="${k}" class="${S.qtab===k?'on':''}">${k==='surah'?T().surahs:k==='juz'?T().juz:k==='reciters'?T().reciters:T().saved}</button>`).join('')}</div><div class="card" id="khc" ${S.qtab==='surah'?'':'hidden'}></div>
+  v.innerHTML=`<h1>${T().quran}</h1><div class="mushaf"><div class="mframe"><div class="morn">﴿ ✦ ﴾</div><div class="mt">${ar()?'القرآن الكريم':'The Holy Quran'}</div><div class="ms">${T().mushafSub}</div><div class="morn">✦</div></div></div><div class="seg" id="qs">${['surah','juz','reciters','saved','hifz'].map(k=>`<button data-k="${k}" class="${S.qtab===k?'on':''}">${k==='surah'?T().surahs:k==='juz'?T().juz:k==='reciters'?T().reciters:k==='saved'?T().saved:T().hifz}</button>`).join('')}</div><div class="card" id="khc" ${S.qtab==='surah'?'':'hidden'}></div>
   <input class="search" id="q" placeholder="${T().searchPh}" ${S.qtab==='surah'?'':'hidden'}><div id="ql" class="list"><div class="spin">${T().loading}</div></div>`;
   $('#qs').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.qtab=b.dataset.k;viewQuran(v)});
   const L=$('#ql');
   if(S.qtab==='surah')khCard($('#khc'));
   if(S.qtab==='reciters'){viewRecitersList(L);return}
+  if(S.qtab==='hifz'){viewHifz(L);return}
   if(S.qtab==='juz'){L.innerHTML=Array.from({length:30},(_,i)=>`<div class="item" data-j="${i+1}"><div class="num">${nf(i+1)}</div><div class="t"><div class="a">${T().juzN} ${nf(i+1)}</div></div></div>`).join('');
     L.querySelectorAll('.item').forEach(e=>e.onclick=()=>openReader({type:'juz',id:+e.dataset.j}));return}
-  if(S.qtab==='saved'){const ks=Object.keys(S.bm);if(!ks.length){L.innerHTML=`<div class="spin">${ar()?'لا توجد آيات محفوظة. اضغط على أي آية واختر حفظ.':'No saved verses yet. Tap any verse and choose Save.'}</div>`;return}
+  if(S.qtab==='saved'){const ks=Object.keys(S.bm),nk=Object.keys(S.notes);
+    if(!ks.length&&!nk.length){L.innerHTML=`<div class="spin">${ar()?'لا توجد آيات محفوظة. اضغط على أي آية واختر حفظ.':'No saved verses yet. Tap any verse and choose Save.'}</div>`;return}
     const sl=await surahs().catch(()=>[]);
-    L.innerHTML=ks.sort((a,b)=>a-b).map(k=>{const b=S.bm[k],s=sl.find(x=>x.number===b.s);return`<div class="item" data-s="${b.s}" data-n="${b.n}"><div class="num">${nf(b.s)}:${nf(b.n)}</div><div class="t"><div class="e">${s?(ar()?s.name:s.englishName):''}</div><div class="a" style="font-size:18px">${esc(b.t)}…</div></div></div>`}).join('');
+    L.innerHTML=ks.sort((a,b)=>a-b).map(k=>{const b=S.bm[k],s=sl.find(x=>x.number===b.s);return`<div class="item" data-s="${b.s}" data-n="${b.n}"><div class="num">${nf(b.s)}:${nf(b.n)}</div><div class="t"><div class="e">${s?(ar()?s.name:s.englishName):''}</div><div class="a" style="font-size:18px">${esc(b.t)}…</div></div></div>`}).join('')
+      +(nk.length?`<h2 style="margin-top:16px">${T().notes}</h2>`+nk.sort((a,b)=>a-b).map(k=>{const n=S.notes[k],s=sl.find(x=>x.number===n.s);return`<div class="item" data-s="${n.s}" data-n="${n.i}"><div class="num">📝</div><div class="t"><div class="e">${s?(ar()?s.name:s.englishName):''} ${nf(n.s)}:${nf(n.i)}</div><div class="a" style="font-size:15px">${esc(n.txt.slice(0,80))}</div></div></div>`}).join(''):'');
     L.querySelectorAll('.item').forEach(e=>e.onclick=()=>openReader({type:'surah',id:+e.dataset.s,focus:+e.dataset.n}));return}
   let sl;try{sl=await surahs()}catch(e){L.innerHTML=`<div class="err">${T().loadErr}</div>`;return}
   const draw=q=>{
@@ -376,10 +383,11 @@ function endMark(n){return `<span class="vn">﴿${nf(n)}﴾</span>`}
 async function fetchEd(kind,id,ed){return (await apiFast(`${API}/${kind}/${id}/${ed}`)).data}
 async function openReader(o){
   rv.hidden=false;document.body.style.overflow='hidden';
-  rv.innerHTML=`<div class="rhead"><button class="btn ghost sm" id="rb">${ar()?'‹ رجوع':'‹ Back'}</button><div class="tt"><b id="rt">…</b><span class="muted" id="rs"></span></div><button class="btn ghost sm" id="ro">Aa</button></div><div class="rbody" id="rbody"><div class="spin">${T().loading}</div></div>
-  <div class="player"><div class="pl2" id="pl2row"><span id="pmode" class="mchip"></span><input type="range" id="pseek" min="0" max="1000" value="0" aria-label="seek"><span id="ptime" class="muted"></span></div><button id="pv" aria-label="prev"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button class="pp" id="pp" aria-label="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button><button id="nx" aria-label="next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button><button id="rp" aria-label="repeat"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg></button><div class="prow"><select id="rc">${Object.keys(RECS).map(k=>`<option value="${k}" ${k===S.reciter?'selected':''}>${RECS[k][ar()?0:1]}</option>`).join('')}</select><select id="rfx">${Object.keys(FX).map(k=>`<option value="${k}" ${k===S.fx?'selected':''}>🎚 ${FX[k][ar()?0:1]}</option>`).join('')}</select><button id="mix" aria-label="sounds" style="width:auto;padding:0 12px;border-radius:10px;border:1px solid var(--line);height:34px">🎧</button></div></div>`;
+  rv.innerHTML=`<div class="rhead"><button class="btn ghost sm" id="rb">${ar()?'‹ رجوع':'‹ Back'}</button><div class="tt"><b id="rt">…</b><span class="muted" id="rs"></span></div><button class="btn ghost sm" id="ri">ⓘ</button><button class="btn ghost sm" id="ro">Aa</button></div><div class="rbody" id="rbody"><div class="spin">${T().loading}</div></div>
+  <div class="player"><div class="pl2" id="pl2row"><span id="pmode" class="mchip"></span><input type="range" id="pseek" min="0" max="1000" value="0" aria-label="seek"><span id="ptime" class="muted"></span></div><button id="pv" aria-label="prev"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button class="pp" id="pp" aria-label="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button><button id="nx" aria-label="next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button><button id="rp" aria-label="repeat"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg></button><div class="prow"><select id="rc">${Object.keys(RECS).map(k=>`<option value="${k}" ${k===S.reciter?'selected':''}>${RECS[k][ar()?0:1]}</option>`).join('')}</select><select id="rfx">${Object.keys(FX).map(k=>`<option value="${k}" ${k===S.fx?'selected':''}>🎚 ${FX[k][ar()?0:1]}</option>`).join('')}</select><select id="rspd" title="speed">${[0.75,1,1.25,1.5,2].map(x=>`<option value="${x}" ${S.speed===x?'selected':''}>×${x}</option>`).join('')}</select><select id="rrep" title="${T().repn}">${[[0,'—'],[3,'×3'],[5,'×5'],[10,'×10']].map(p=>`<option value="${p[0]}" ${S.repn===p[0]?'selected':''}>${p[1]}</option>`).join('')}</select><button id="mix" aria-label="sounds" style="width:auto;padding:0 12px;border-radius:10px;border:1px solid var(--line);height:34px">🎧</button></div></div>`;
   $('#rb').onclick=closeReader;
   $('#ro').onclick=()=>optSheet();
+  $('#ri').onclick=()=>{if(R.o&&R.o.type==='surah')surahInfo(R.o.id)};
   $('#rfx').onchange=e=>{S.fx=e.target.value;store.set('fx',S.fx);fxInit()};
   $('#rc').onchange=e=>{S.reciter=e.target.value;store.set('reciter',S.reciter);
     const wasFull=FR.playing,wasVerse=R.playing;fullStop();R.audio.pause();R.playing=false;FR.su=0;FR.audio.dataset.u='';FR.audio.removeAttribute('src');
@@ -389,6 +397,9 @@ async function openReader(o){
   $('#pseek').oninput=e=>{const d=FR.audio.duration;if(d&&isFinite(d))FR.audio.currentTime=(+e.target.value/1000)*d};
   $('#pseek').onchange=e=>{const d=FR.audio.duration;if(d&&isFinite(d))FR.audio.currentTime=(+e.target.value/1000)*d};
   $('#mix').onclick=()=>{ambResume();mixerSheet()};R.audio.volume=S.vol;
+  $('#rspd').onchange=e=>{S.speed=+e.target.value;store.set('speed',S.speed);setSpd()};
+  $('#rrep').onchange=e=>{S.repn=+e.target.value;store.set('repn',S.repn);R.repDone=0;toast(S.repn?nf(S.repn)+' '+T().repTimes:T().repOff)};
+  setSpd();
   $('#pp').onclick=togglePlay;
   $('#pv').onclick=()=>{if(R.full&&R.o&&R.o.type==='surah'){if(R.o.id>1)openReader({type:'surah',id:R.o.id-1,play:true});return}playIdx(Math.max(0,R.cur-1))};
   $('#nx').onclick=()=>{if(R.full&&R.o&&R.o.type==='surah'){if(R.o.id<114)openReader({type:'surah',id:R.o.id+1,play:true});return}playIdx(Math.min(R.items.length-1,R.cur+1))};
@@ -445,9 +456,12 @@ function optSheet(){
 function sheet(html){const s=$('#sheet');s.innerHTML=`<div class="in">${html}</div>`;s.hidden=false;s.onclick=e=>{if(e.target===s)closeSheet()}}
 function closeSheet(){$('#sheet').hidden=true}
 function verseSheet(i){
-  const it=R.items[i],bm=!!S.bm[it.n];
+  const it=R.items[i],bm=!!S.bm[it.n],nt=!!S.notes[it.n];
   sheet(`<div class="muted" style="margin-bottom:6px">${nf(it.s)}:${nf(it.i)}</div>
-  <button class="opt" id="a1">▶ ${T().play}</button><button class="opt" id="a2">${bm?'★ '+T().unbookmark:'☆ '+T().bookmark}</button><button class="opt" id="a3">⎘ ${T().copy}</button><button class="opt" id="a4">🖼 ${T().share}</button><button class="opt" id="a5">${T().close}</button>`);
+  <button class="opt" id="a1">▶ ${T().play}</button><button class="opt" id="a2">${bm?'★ '+T().unbookmark:'☆ '+T().bookmark}</button><button class="opt" id="a6">📖 ${T().tafsir}</button><button class="opt" id="a7">🔤 ${T().wordsBtn}</button><button class="opt" id="a8">${nt?'📝':'✎'} ${T().note}</button><button class="opt" id="a3">⎘ ${T().copy}</button><button class="opt" id="a4">🖼 ${T().share}</button><button class="opt" id="a5">${T().close}</button>`);
+  $('#a6').onclick=()=>verseTafsir(it);
+  $('#a7').onclick=()=>verseWords(it);
+  $('#a8').onclick=()=>noteSheet(it);
   $('#a1').onclick=()=>{closeSheet();if(R.full)setMode(false);playIdx(i)};
   $('#a2').onclick=()=>{if(bm)delete S.bm[it.n];else S.bm[it.n]={s:it.s,n:it.i,t:it.text.split(' ').slice(0,8).join(' ')};store.set('bm',S.bm);$('#v'+i).classList.toggle('bm',!bm);closeSheet();toast(bm?T().removed:T().saved1)};
   $('#a3').onclick=async()=>{const sl=await surahs();const tx=`${it.text} ﴿${it.i}﴾\n— ${sl[it.s-1].name} ${it.s}:${it.i}`;try{await navigator.clipboard.writeText(tx);toast(T().copied)}catch(e){}closeSheet()};
@@ -483,7 +497,7 @@ function setMode(full){
   ppIcon();syncMode();
 }
 function playIdx(i){
-  const it=R.items[i];if(!it)return;R.cur=i;SP.audio.pause();fullStop();
+  const it=R.items[i];if(!it)return;if(i!==R.cur)R.repDone=0;R.cur=i;SP.audio.pause();fullStop();
   document.querySelectorAll('#rbody .v.play').forEach(e=>e.classList.remove('play'));
   const e=$('#v'+i);if(e){e.classList.add('play');e.scrollIntoView({block:'center',behavior:'smooth'})}
   fxInit();const p3=n=>String(n).padStart(3,'0');R.audio.volume=S.vol;
@@ -508,7 +522,7 @@ function swapNext(){
   R.audio.play().then(()=>{R.playing=true;ppIcon()}).catch(()=>{toast(T().loadErr)});
   preloadNext(R.cur);
 }
-function onEnd(){if(R.repeat===1)return playIdx(R.cur);if(R.cur<R.items.length-1)return swapNext();if(R.repeat===2)return playIdx(0);R.playing=false;ppIcon()}
+function onEnd(){if(R.repeat===1)return playIdx(R.cur);if(S.repn>0&&R.cur>=0){if(typeof R.repDone!=='number')R.repDone=0;if(R.repDone<S.repn-1){R.repDone++;return playIdx(R.cur)}R.repDone=0}if(R.cur<R.items.length-1)return swapNext();if(R.repeat===2)return playIdx(0);R.playing=false;ppIcon()}
 R.audio.onended=onEnd;R.audio2.onended=onEnd;
 FR.audio.onplay=()=>{FR.playing=true;ppIcon();syncMode()};
 FR.audio.onpause=()=>{FR.playing=false;ppIcon()};
@@ -614,11 +628,7 @@ async function openAsma(){
   <div class="src" style="margin-top:12px">${ar()?'المصدر: واجهة Aladhan (api.aladhan.com/asmaAlHusna).':'Source: Aladhan API (api.aladhan.com/asmaAlHusna).'}</div></div>`;
   $('#rb').onclick=()=>{rv.hidden=true;document.body.style.overflow=''};
 }
-async function openVotd(){
-  const dn=Math.floor(Date.now()/864e5),n=(dn*2477)%6236+1;
-  try{const a=(await apiFast(`${API}/ayah/${n}/quran-uthmani`)).data;
-    openReader({type:'surah',id:a.surah.number,focus:a.numberInSurah,tf:'ar.muyassar'})}catch(e){toast(T().loadErr)}
-}
+function openVotd(){S.tab='votd';render()}
 function openAdk(c){
   rv.hidden=false;document.body.style.overflow='hidden';
   const st=()=>(S.adk[dayK()]||(S.adk[dayK()]={}))[c.id]||(S.adk[dayK()][c.id]={});
@@ -733,6 +743,7 @@ function viewTracker(v){
   <div class="card" style="margin-top:12px"><div class="row"><b>${T().today2}</b><span class="sp"></span><span class="gold">${nf(pcount(tk))} ${T().of} ${nf(5)}</span></div>
   ${PR.map(k=>`<div class="setrow"><label>${T().prayers[k]}</label><div class="sw ${tp[k]?'on':''}" data-p="${k}"></div></div>`).join('')}
   <div class="muted" style="margin-top:8px;font-size:12.5px">${T().adkToday}: ${nf(adT)} · ${T().readToday}: ${nf((S.daily[tk]||[]).length)} ${T().verses}</div></div>
+  <h2>${T().chal}</h2><div class="card" id="chc"><div class="spin">${T().loading}</div></div>
   <h2>${T().last7}</h2><div class="card"><div class="hist2">${week.map(d=>`<div><i style="height:${Math.max(6,pcount(d.toDateString())/5*100)}%"></i><span>${WD[d.getDay()]}</span></div>`).join('')}</div>
   <div class="row muted" style="margin-top:10px;font-size:12.5px"><span>${T().weekTotal}: ${nf(wTot)} ${T().of} ${nf(35)}</span><span class="sp"></span><span>${T().streak}: ${nf(trStreak())}</span></div></div>
   <h2>${T().last30}</h2><div class="card"><div class="tgrid">${days.map(d=>`<span class="tcell c${pcount(d.toDateString())}"></span>`).join('')}</div>
@@ -742,6 +753,7 @@ function viewTracker(v){
   <div class="src">${T().privNote}</div>`;
   $('#tbk').onclick=()=>{S.tab='home';render()};
   v.querySelectorAll('.sw').forEach(w=>w.onclick=()=>{const p=w.dataset.p;tp[p]=!tp[p];store.set('pray',S.pray);w.classList.toggle('on',tp[p])});
+  chCard($('#chc'));
 }
 
 // ---------- quiz ----------
@@ -1042,7 +1054,7 @@ function viewMore(v){
    <div class="setrow"><label>${T().lang}</label><select id="s_lang"><option value="ar" ${ar()?'selected':''}>العربية</option><option value="en" ${!ar()?'selected':''}>English</option></select></div>
    <div class="setrow"><label>${T().theme}</label><select id="s_theme"><option value="dark" ${S.theme==='dark'?'selected':''}>${T().dark}</option><option value="light" ${S.theme==='light'?'selected':''}>${T().light}</option><option value="system" ${S.theme==='system'?'selected':''}>${T().system}</option></select></div>
   </div>
-  <h2>${T().sections}</h2><div class="card">${[['tracker','📊',T().tracker],['heart','💌',T().heart],['quiz','🧠',T().quiz],['stories','📖',T().stories],['mosques','📍',T().mosques],['calendar','❖',T().hijriCal]].map(([k,i,l])=>`<div class="setrow mrow" data-k="${k}"><span>${i} ${l}</span><span class="gold">‹</span></div>`).join('')}</div>
+  <h2>${T().sections}</h2><div class="card">${[['tracker','📊',T().tracker],['heart','💌',T().heart],['quiz','🧠',T().quiz],['stories','📖',T().stories],['hifz','🎓',T().hifz],['votd','✨',T().verseOfDay],['themes','🕊',T().themesT],['mosques','📍',T().mosques],['calendar','❖',T().hijriCal]].map(([k,i,l])=>`<div class="setrow mrow" data-k="${k}"><span>${i} ${l}</span><span class="gold">‹</span></div>`).join('')}</div>
   <h2>${T().prayer}</h2><div class="card">
    <div class="setrow"><label>${T().method}</label><select id="s_m">${opt(METHODS,S.method)}</select></div>
    <div class="setrow"><label>${T().school}</label><select id="s_sc"><option value="0" ${S.school==0?'selected':''}>${T().shafi}</option><option value="1" ${S.school==1?'selected':''}>${T().hanafi}</option></select></div>
@@ -1097,15 +1109,270 @@ function viewMore(v){
   $('#rs').onclick=()=>{if(confirm(T().resetQ)){Object.keys(localStorage).filter(k=>k.startsWith('wird.')).forEach(k=>localStorage.removeItem(k));caches.delete('wird-data').then(()=>location.reload())}};
 }
 
+// ---------- memorization: test, map, spaced review (hifz) ----------
+const QCOM='https://api.quran.com/api/v4', QCDN='https://audio.qurancdn.com/';
+const HDIFF=['easy','medium','hard'], SRSD=[1,3,7,14,30];
+const dn0=()=>Math.floor(Date.now()/864e5);
+function setSpd(){[R.audio,R.audio2,FR.audio,SP.audio].forEach(a=>{try{a.playbackRate=S.speed}catch(e){}})}
+function srsBad(s,i){const k=s+':'+i;S.hfz.srs[k]={due:dn0()+1,lvl:0};store.set('hfz',S.hfz)}
+function srsGood(s,i){const k=s+':'+i;const e=S.hfz.srs[k]||{lvl:0};e.lvl=Math.min((e.lvl||0)+1,5);e.due=dn0()+(SRSD[e.lvl-1]||30);S.hfz.srs[k]=e;store.set('hfz',S.hfz)}
+
+async function viewHifz(L){
+  S.hsub=S.hsub||'test';S.hdiff=S.hdiff||'easy';S.hlen=S.hlen||5;
+  L.innerHTML=`<div class="seg" id="hseg">${['test','map','rev'].map(k=>`<button data-k="${k}" class="${S.hsub===k?'on':''}">${k==='test'?T().hTest:k==='map'?T().hMap:T().hRev}</button>`).join('')}</div><div id="hb"></div>`;
+  L.querySelectorAll('#hseg button').forEach(b=>b.onclick=()=>{S.hsub=b.dataset.k;viewHifz(L)});
+  const B=L.querySelector('#hb');
+  if(S.hsub==='map')return hMapDraw(B);
+  if(S.hsub==='rev')return hRevDraw(B);
+  B.innerHTML=`<div class="spin">${T().loading}</div>`;
+  let sl;try{sl=await surahs()}catch(e){B.innerHTML=`<div class="err">${T().loadErr}</div>`;return}
+  const last=(S.hfz.scores||[]).slice(-5).reverse();
+  B.innerHTML=`<div class="card"><div class="setrow"><label>${T().surah}</label><select id="hs">${sl.map(s=>`<option value="${s.number}">${nf(s.number)} · ${ar()?s.name:s.englishName}</option>`).join('')}</select></div>
+  <div class="setrow"><label>${T().hDiff}</label><select id="hd">${HDIFF.map(k=>`<option value="${k}" ${S.hdiff===k?'selected':''}>${T().diff[k]}</option>`).join('')}</select></div>
+  <div class="setrow"><label>${T().hQLen}</label><select id="hl">${[5,10,20].map(x=>`<option ${S.hlen===x?'selected':''} value="${x}">${nf(x)}</option>`).join('')}</select></div>
+  <button class="btn" id="hgo" style="width:100%;margin-top:8px">${T().hStart}</button>
+  <button class="btn ghost" id="hdy" style="width:100%;margin-top:8px">${T().hDaily}</button></div>
+  ${last.length?`<h2>${T().hLast}</h2><div class="card">${last.map(x=>`<div class="setrow"><label>${sl[x.s-1]?(ar()?sl[x.s-1].name:sl[x.s-1].englishName):x.s||'—'} · ${T().diff[x.diff]||x.diff}</label><span class="gold">${nf(x.ok)} / ${nf(x.total)}</span></div>`).join('')}</div>`:''}
+  <div class="src">${T().hSrc}</div>`;
+  $('#hdy').onclick=()=>hifzSession({s:dn0()%114+1,diff:S.hdiff,len:S.hlen,daily:true});
+  $('#hgo').onclick=()=>{S.hdiff=$('#hd').value;S.hlen=+$('#hl').value;hifzSession({s:+$('#hs').value,diff:S.hdiff,len:S.hlen})};
+}
+
+async function hifzSession(cfg){
+  rv.hidden=false;document.body.style.overflow='hidden';
+  rv.innerHTML=`<div class="rbody" style="padding-top:30px"><div class="spin">${T().loading}</div></div>`;
+  let pool=[];
+  try{
+    const bis=await apiFast(API+'/ayah/1/quran-uthmani').then(j=>j.data.text.replace(/^\ufeff/,'').trim()).catch(()=>null);
+    const clean=(sn,txt)=>{txt=txt.replace(/^\ufeff/,'').trim();if(bis&&txt.startsWith(bis)&&sn!==1&&sn!==9)txt=txt.slice(bis.length).trim();return txt};
+    if(cfg.review){
+      const byS={};cfg.items.forEach(x=>{(byS[x.s]=byS[x.s]||[]).push(x.i)});
+      for(const s of Object.keys(byS)){const q=await fetchEd('surah',+s,'quran-uthmani');q.ayahs.forEach(a=>{if(byS[s].includes(a.numberInSurah))pool.push({s:+s,i:a.numberInSurah,text:clean(+s,a.text)})})}
+    }else{
+      const q=await fetchEd('surah',cfg.s,'quran-uthmani');
+      let ay=q.ayahs.map(a=>({s:cfg.s,i:a.numberInSurah,text:clean(cfg.s,a.text)})).filter(x=>x.text.split(' ').length>=4);
+      if(cfg.daily){const step=Math.max(1,Math.ceil(ay.length/Math.min(cfg.len,ay.length)));ay=ay.filter((_,ix)=>ix%step===0)}
+      else ay=ay.sort(()=>Math.random()-.5);
+      pool=ay.slice(0,Math.min(cfg.len,ay.length));
+    }
+  }catch(e){rv.innerHTML=`<div class="rbody" style="padding-top:30px"><div class="err">${T().loadErr}</div></div>`;return}
+  if(!pool.length){rv.innerHTML=`<div class="rbody" style="padding-top:30px"><div class="err">${T().hNoFit}</div></div>`;return}
+  const st={ix:0,ok:0,wrong:0,missed:[]};
+  const sl=await surahs().catch(()=>[]);
+  const close=()=>{rv.hidden=true;document.body.style.overflow=''};
+  const setupQ=()=>{
+    const a=pool[st.ix],words=a.text.split(' ');
+    const hideN=cfg.diff==='hard'?Math.max(1,words.length-2):Math.max(1,Math.round(words.length*(cfg.diff==='medium'?.5:.25)));
+    const pos=new Set();let guard=0;
+    while(pos.size<hideN&&guard++<300){const p=cfg.diff==='hard'?2+Math.floor(Math.random()*Math.max(1,words.length-2)):Math.floor(Math.random()*words.length);pos.add(p)}
+    st.cur={a,words,hidden:[...pos],got:{},allOk:true};
+  };
+  const draw=()=>{
+    if(st.ix>=pool.length)return finish();
+    const a=st.cur.a;
+    rv.innerHTML=`<div class="rhead"><button class="btn ghost sm" id="rb">${ar()?'‹ خروج':'‹ Exit'}</button><div class="tt"><b style="font-size:16px">${sl[a.s-1]?(ar()?sl[a.s-1].name:sl[a.s-1].englishName):''} ${nf(a.s)}:${nf(a.i)}</b><span class="muted">${T().hQ} ${nf(st.ix+1)} / ${nf(pool.length)}</span></div><span style="width:64px"></span></div>
+    <div class="rbody" style="padding-bottom:40px"><div class="card"><div class="ar hline">${st.cur.words.map((w,ix)=>st.cur.hidden.includes(ix)?`<button class="blk ${st.cur.got[ix]===true?'ok':st.cur.got[ix]===false?'no':''}" data-p="${ix}">${st.cur.got[ix]!==undefined?esc(st.cur.words[ix]):'؟'}</button>`:`<span>${esc(w)}</span>`).join(' ')}</div>
+    <div class="muted" style="margin-top:10px;font-size:13px">${T().hTapBlank}</div></div><div id="hop"></div></div>`;
+    $('#rb').onclick=close;
+    rv.querySelectorAll('.blk').forEach(b=>{const p=+b.dataset.p;if(st.cur.got[p]===undefined)b.onclick=()=>pickWord(p)});
+    if(st.cur.hidden.every(p=>st.cur.got[p]!==undefined)){
+      $('#hop').innerHTML=`<button class="btn" id="hnx" style="width:100%">${st.ix<pool.length-1?T().hNext:T().hDone}</button>`;
+      $('#hnx').onclick=()=>{if(st.cur.allOk){st.ok++;if(cfg.review)srsGood(st.cur.a.s,st.cur.a.i)}else{st.wrong++;st.missed.push({s:st.cur.a.s,i:st.cur.a.i});srsBad(st.cur.a.s,st.cur.a.i)}st.ix++;if(st.ix<pool.length)setupQ();draw()};
+    }
+  };
+  const pickWord=p=>{
+    const words=st.cur.words,correct=words[p];
+    const all=[...new Set(pool.flatMap(x=>x.text.split(' ')))].filter(w=>strip(w)!==strip(correct));
+    const opts=[correct];let g=0;
+    while(opts.length<4&&all.length&&g++<150){const w=all[Math.floor(Math.random()*all.length)];if(!opts.some(o=>strip(o)===strip(w)))opts.push(w)}
+    opts.sort(()=>Math.random()-.5);
+    $('#hop').innerHTML=`<div class="card"><div class="hopts">${opts.map((w,ix)=>`<button class="hopt" data-ix="${ix}">${esc(w)}</button>`).join('')}</div></div>`;
+    $('#hop').querySelectorAll('.hopt').forEach(o=>o.onclick=()=>{const good=strip(opts[+o.dataset.ix])===strip(correct);st.cur.got[p]=good;if(!good)st.cur.allOk=false;draw()});
+  };
+  const finish=()=>{
+    const total=pool.length,pct=total?Math.round(st.ok/total*100):0;
+    if(!cfg.review){S.hfz.scores.push({d:dayK(),s:cfg.s||0,diff:cfg.diff,ok:st.ok,total});if(S.hfz.scores.length>200)S.hfz.scores=S.hfz.scores.slice(-200);store.set('hfz',S.hfz)}
+    if(pct>=90&&cfg.diff==='hard'&&!cfg.review&&cfg.s){S.hfz.map[cfg.s]=2;store.set('hfz',S.hfz)}
+    rv.innerHTML=`<div class="rhead"><button class="btn ghost sm" id="rb">${ar()?'‹ خروج':'‹ Exit'}</button><div class="tt"><b style="font-size:17px">${T().hResult}</b><span class="muted">${cfg.diff?T().diff[cfg.diff]:''}</span></div><span style="width:64px"></span></div>
+    <div class="rbody" style="padding-bottom:40px">
+    <div class="aring"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" class="bg"/><circle cx="42" cy="42" r="36" class="fg" style="stroke-dasharray:${pct/100*226.2} 226.2"/></svg><div class="art"><b>${nf(pct)}٪</b><span>${nf(st.ok)} / ${nf(total)}</span></div></div>
+    <h2>${T().hMissed}</h2>
+    <div class="card">${st.missed.length?st.missed.map(m=>`<div class="setrow"><label>${sl[m.s-1]?(ar()?sl[m.s-1].name:sl[m.s-1].englishName):''} ${nf(m.s)}:${nf(m.i)}</label><button class="btn ghost sm" data-s="${m.s}" data-i="${m.i}">${T().hOpen}</button></div>`).join(''):`<div class="muted">${T().hMissedNone}</div>`}</div>
+    <div class="muted" style="margin-top:8px;font-size:12.5px">${T().hSrsNote}</div>
+    <button class="btn" id="hag" style="width:100%;margin-top:12px">${T().hAgain}</button></div>`;
+    $('#rb').onclick=close;
+    $('#hag').onclick=()=>{close();if(S.tab==='quran')render()};
+    rv.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>openReader({type:'surah',id:+b.dataset.s,focus:+b.dataset.i}));
+  };
+  setupQ();draw();
+}
+
+async function hMapDraw(B){
+  const sl=await surahs().catch(()=>[]);
+  const srsCount={};Object.keys(S.hfz.srs).forEach(k=>{const s=+k.split(':')[0];srsCount[s]=(srsCount[s]||0)+1});
+  const mem=Object.values(S.hfz.map).filter(x=>x===2).length;
+  const revN=new Set([...Object.keys(S.hfz.map).filter(k=>S.hfz.map[k]===1).map(Number),...Object.keys(srsCount).map(Number)]).size;
+  B.innerHTML=`<div class="card"><div class="row"><b>${T().hMap}</b><span class="sp"></span><span class="gold">${nf(mem)} / ${nf(114)}</span></div>
+  <div class="bar" style="margin-top:10px"><i style="width:${mem/114*100}%"></i></div>
+  <div class="muted" style="margin-top:8px;font-size:12.5px">${T().hTapCell}</div>
+  <div class="row" style="margin-top:8px;font-size:12px;gap:6px"><span class="chip" style="border-color:var(--gold);color:var(--gold)">${T().hSt2}: ${nf(mem)}</span><span class="chip" style="border-color:var(--burg)">${T().hSt1}: ${nf(revN)}</span></div></div>
+  <div class="hmap">${sl.map(s=>{const stt=S.hfz.map[s.number]||(srsCount[s.number]?1:0);return`<button class="hcell st${stt}" data-n="${s.number}"><b>${nf(s.number)}</b></button>`}).join('')}</div>
+  <div class="muted" style="margin-top:10px;font-size:12.5px">${T().hMapNote}</div>`;
+  B.querySelectorAll('.hcell').forEach(c=>{
+    c.oncontextmenu=e=>{e.preventDefault();openReader({type:'surah',id:+c.dataset.n})};
+    c.onclick=()=>{const n=+c.dataset.n;const cur=S.hfz.map[n]||0;const nx=(cur+1)%3;
+      if(nx)S.hfz.map[n]=nx;else delete S.hfz.map[n];
+      store.set('hfz',S.hfz);c.className='hcell st'+nx;if(navigator.vibrate)navigator.vibrate(10)};
+  });
+}
+
+async function hRevDraw(B){
+  const due=Object.keys(S.hfz.srs).filter(k=>(S.hfz.srs[k].due||0)<=dn0());
+  if(!due.length){B.innerHTML=`<div class="card"><div class="muted">${T().hNoRev}</div></div>`;return}
+  const sl=await surahs().catch(()=>[]);
+  B.innerHTML=`<div class="card"><b>${T().hDue}: ${nf(due.length)}</b><div class="muted" style="margin-top:6px;font-size:12.5px">${T().hRevNote}</div></div>
+  <div class="list">${due.map(k=>{const[s,i]=k.split(':');return`<div class="item" data-k="${k}"><div class="num">${nf(s)}:${nf(i)}</div><div class="t"><div class="a">${sl[s-1]?esc(sl[s-1].name):''}</div><div class="e">${T().hLvl} ${nf(S.hfz.srs[k].lvl||0)}</div></div></div>`}).join('')}</div>
+  <button class="btn" id="hrv" style="width:100%;margin-top:12px">${T().hStartRev}</button>`;
+  B.querySelectorAll('.item').forEach(e=>e.onclick=()=>{const[s,i]=e.dataset.k.split(':');openReader({type:'surah',id:+s,focus:+i})});
+  $('#hrv').onclick=()=>hifzSession({review:true,items:due.map(k=>{const[s,i]=k.split(':');return{s:+s,i:+i}}),diff:S.hdiff||'easy',len:due.length});
+}
+
+// ---------- verse companion: tafsir, words, notes ----------
+async function verseTafsir(it){
+  sheet(`<div class="spin">${T().loading}</div>`);
+  const ed=S.tf!=='none'?S.tf:'ar.muyassar';
+  try{
+    const d=(await apiFast(`${API}/ayah/${it.s}:${it.i}/${ed}`)).data;
+    const sl=await surahs();
+    sheet(`<div style="max-height:70vh;overflow:auto"><div class="muted" style="margin-bottom:6px">${T().tafsir} · ${sl[it.s-1]?(ar()?sl[it.s-1].name:sl[it.s-1].englishName):''} ${nf(it.s)}:${nf(it.i)}</div>
+    <div class="ar" style="font-family:var(--quran);font-size:22px;line-height:2">${esc(it.text)} ${endMark(it.i)}</div>
+    <div class="tafbox">${esc(d.text)}</div>
+    <div class="src" style="margin-top:10px">${TFS[ed]}</div></div>
+    <button class="opt" id="tc">${T().close}</button>`);
+    $('#tc').onclick=closeSheet;
+  }catch(e){sheet(`<div class="err">${T().loadErr}</div><button class="opt" id="tc">${T().close}</button>`);$('#tc').onclick=closeSheet}
+}
+async function verseWords(it){
+  sheet(`<div class="spin">${T().loading}</div>`);
+  try{
+    const j=await fetch(`${QCOM}/verses/by_key/${it.s}:${it.i}?words=true&word_fields=text_uthmani,translation`).then(r=>r.json());
+    const ws=(j.verse.words||[]).filter(w=>w.char_type_name==='word');
+    sheet(`<div style="max-height:70vh;overflow:auto"><div class="muted" style="margin-bottom:8px">${T().wordsOf} ${nf(it.s)}:${nf(it.i)} · ${T().wordsNote}</div>
+    <div class="wgrid">${ws.map((w,ix)=>`<button class="wchip" data-i="${ix}"><b>${esc(w.text_uthmani)}</b><span>${esc(w.translation?w.translation.text.trim():'')}</span></button>`).join('')}</div>
+    <div class="src">${T().wordsSrc}</div></div>
+    <button class="opt" id="wc">${T().close}</button>`);
+    $('#wc').onclick=closeSheet;
+    document.querySelectorAll('#sheet .wchip').forEach(c=>c.onclick=()=>{const w=ws[+c.dataset.i];if(w.audio_url){const a=new Audio(QCDN+w.audio_url);try{a.playbackRate=S.speed}catch(e){}a.play().catch(()=>{})}});
+  }catch(e){sheet(`<div class="err">${T().loadErr}</div><button class="opt" id="wc">${T().close}</button>`);$('#wc').onclick=closeSheet}
+}
+function noteSheet(it){
+  const ex=S.notes[it.n];
+  sheet(`<div class="muted" style="margin-bottom:6px">${T().note} · ${nf(it.s)}:${nf(it.i)}</div>
+  <textarea id="ntx" class="search" style="width:100%;min-height:110px" placeholder="${T().notePh}">${ex?esc(ex.txt):''}</textarea>
+  <button class="btn" id="nsv" style="width:100%;margin-top:8px">${T().save}</button>
+  ${ex?`<button class="opt" id="ndl">${T().del}</button>`:''}
+  <button class="opt" id="nc">${T().close}</button>`);
+  $('#nsv').onclick=()=>{const t=$('#ntx').value.trim();if(t){S.notes[it.n]={s:it.s,i:it.i,t:it.text.split(' ').slice(0,8).join(' '),txt:t};store.set('notes',S.notes);toast(T().saved1)}closeSheet()};
+  const nd=$('#ndl');if(nd)nd.onclick=()=>{delete S.notes[it.n];store.set('notes',S.notes);closeSheet();toast(T().removed)};
+  $('#nc').onclick=closeSheet;
+}
+async function surahInfo(id){
+  sheet(`<div class="spin">${T().loading}</div>`);
+  let s;try{s=(await surahs())[id-1]}catch(e){sheet(`<div class="err">${T().loadErr}</div>`);return}
+  let txt='',src='';
+  try{const j=await fetch(`${QCOM}/chapters/${id}/info`).then(r=>r.json());const ci=j.chapter_info||{};src=ci.source||'';txt=(ci.text||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()}catch(e){}
+  if(txt.length>1400)txt=txt.slice(0,1400).replace(/\s\S*$/,'')+'…';
+  const jz=JUZS.map((j,i)=>[j[0],i+1]).filter(x=>x[0]===id).map(x=>x[1]);
+  sheet(`<div style="max-height:70vh;overflow:auto"><div class="muted" style="margin-bottom:6px">${T().surahInfo}</div>
+  <h3 style="margin:2px 0">${s.name} · ${s.englishName}</h3>
+  <div class="muted" style="font-size:13px">${s.englishNameTranslation} · ${s.revelationType==='Meccan'?T().meccan:T().medinan} · ${nf(s.numberOfAyahs)} ${T().ayah}${jz.length?' · '+(ar()?'تبدأ في الجزء ':'Starts in Juz ')+nf(jz[0]):''}</div>
+  ${txt?`<div class="tf" style="font-size:14px;line-height:1.9;margin-top:10px;direction:ltr;text-align:left">${esc(txt)}</div><div class="src" style="margin-top:8px">${T().siEn}<br>${esc(src)} · Quran.com</div>`:`<div class="muted" style="margin-top:10px">${T().siNoInfo}</div>`}
+  </div><button class="opt" id="sic">${T().close}</button>`);
+  $('#sic').onclick=closeSheet;
+}
+
+// ---------- daily verse page ----------
+async function viewVotd(v){
+  v.innerHTML=`<div class="row"><button class="btn ghost sm" id="vbk">${ar()?'‹ رجوع':'‹ Back'}</button><h1 style="margin:0;flex:1;text-align:center;font-size:20px">${T().verseOfDay}</h1><span style="width:64px"></span></div>
+  <div id="vc"><div class="spin">${T().loading}</div></div><h2>${T().votdArc}</h2><div class="list" id="var"><div class="spin">${T().loading}</div></div>`;
+  $('#vbk').onclick=()=>{S.tab='home';render()};
+  const pick=k=>((dn0()-k)*2477)%6236+1;
+  try{
+    const n=pick(0);
+    const [q,t,f]=await Promise.all([apiFast(`${API}/ayah/${n}/quran-uthmani`),apiFast(`${API}/ayah/${n}/${S.tr==='none'?'en.sahih':S.tr}`),apiFast(`${API}/ayah/${n}/ar.muyassar`).catch(()=>null)]);
+    const a=q.data,sl=await surahs(),sn=ar()?a.surah.name:a.surah.englishName;
+    const bm=!!S.bm[n];
+    $('#vc').innerHTML=`<div class="card verse-card" style="margin-top:12px"><div class="ar" style="font-family:var(--quran);font-size:26px;line-height:2.1">${esc(a.text.replace(/^\ufeff/,''))}</div>
+    <div class="tr">${esc(t.data.text)}</div>
+    <div class="ref">${sn} ${nf(a.surah.number)}:${nf(a.numberInSurah)} · ${TRS[S.tr==='none'?'en.sahih':S.tr]}</div></div>
+    ${f?`<div class="card"><div class="muted" style="font-size:12px;margin-bottom:6px">${T().tafsir} · ${TFS['ar.muyassar']}</div><div class="tf" style="font-size:15px;line-height:1.9">${esc(f.data.text)}</div></div>`:''}
+    <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><button class="btn ghost sm" id="vsv">${bm?'★':'☆'} ${T().bookmark}</button><button class="btn ghost sm" id="vsh">🖼 ${T().share}</button><button class="btn ghost sm" id="vop">${T().openMushaf}</button></div>`;
+    $('#vsv').onclick=()=>{if(S.bm[n])delete S.bm[n];else S.bm[n]={s:a.surah.number,i:a.numberInSurah,t:a.text.split(' ').slice(0,8).join(' ')};store.set('bm',S.bm);$('#vsv').textContent=(S.bm[n]?'★ ':'☆ ')+T().bookmark};
+    $('#vsh').onclick=()=>shareCard({text:a.text.replace(/^\ufeff/,''),tr:t.data.text,ref:`${a.surah.englishName} ${a.surah.number}:${a.numberInSurah}`});
+    $('#vop').onclick=()=>openReader({type:'surah',id:a.surah.number,focus:a.numberInSurah});
+  }catch(e){$('#vc').innerHTML=`<div class="err">${T().loadErr}</div>`}
+  let html='';
+  for(let k=1;k<=14;k++){
+    try{const j=await apiFast(`${API}/ayah/${pick(k)}/quran-uthmani`);const a=j.data;const d=new Date(Date.now()-k*864e5);
+      html+=`<div class="item" data-s="${a.surah.number}" data-i="${a.numberInSurah}"><div class="num">${nf(a.surah.number)}:${nf(a.numberInSurah)}</div><div class="t"><div class="e">${ar()?a.surah.name:a.surah.englishName} · ${d.toLocaleDateString(ar()?'ar-EG':'en-GB',{day:'numeric',month:'short'})}</div><div class="a" style="font-size:16px">${esc(a.text.replace(/^\ufeff/,'').split(' ').slice(0,10).join(' '))}…</div></div></div>`;
+      const varEl=$('#var');if(varEl){varEl.innerHTML=html;varEl.querySelectorAll('.item').forEach(e=>e.onclick=()=>openReader({type:'surah',id:+e.dataset.s,focus:+e.dataset.i}))}
+    }catch(e){}
+  }
+}
+
+// ---------- comfort themes ----------
+let THM=null;
+async function themesData(){if(!THM)THM=await fetch('themes.json').then(r=>r.json());return THM}
+async function viewThemes(v){
+  v.innerHTML=`<div class="row"><button class="btn ghost sm" id="tbk">${ar()?'‹ رجوع':'‹ Back'}</button><h1 style="margin:0;flex:1;text-align:center;font-size:19px">${T().themesT}</h1><span style="width:64px"></span></div><div id="tl"><div class="spin">${T().loading}</div></div>`;
+  $('#tbk').onclick=()=>{S.tab='home';render()};
+  let D;try{D=await themesData()}catch(e){$('#tl').innerHTML=`<div class="err">${T().loadErr}</div>`;return}
+  $('#tl').innerHTML=`<div class="agrid" style="margin-top:12px">${D.themes.map(t=>`<div class="acat" data-t="${t.id}"><div class="ic">✦</div><div class="at">${ar()?t.ar:t.en}</div><span class="soonb" style="background:var(--line)">${nf(t.refs.length)}</span></div>`).join('')}</div>
+  <div class="src" style="margin-top:12px">${T().themesSrc}</div>`;
+  $('#tl').querySelectorAll('.acat').forEach(e=>e.onclick=()=>openTheme(D.themes.find(t=>t.id===e.dataset.t)));
+}
+async function openTheme(t){
+  rv.hidden=false;document.body.style.overflow='hidden';
+  rv.innerHTML=`<div class="rhead"><button class="btn ghost sm" id="rb">${ar()?'‹ رجوع':'‹ Back'}</button><div class="tt"><b style="font-size:19px">${ar()?t.ar:t.en}</b><span class="muted">${nf(t.refs.length)} ${T().ayah}</span></div><span style="width:64px"></span></div><div class="rbody" style="padding-bottom:40px"><div class="spin">${T().loading}</div></div>`;
+  $('#rb').onclick=()=>{rv.hidden=true;document.body.style.overflow=''};
+  const sns=[...new Set(t.refs.map(r=>r[0]))],texts={};
+  try{await Promise.all(sns.map(async s=>{texts[s]=(await fetchEd('surah',s,'quran-uthmani')).ayahs}))}catch(e){}
+  const sl=await surahs().catch(()=>[]);
+  const B=rv.querySelector('.rbody');
+  B.innerHTML=t.refs.map(([s,a,b])=>{
+    const ay=texts[s]?texts[s].filter(x=>x.numberInSurah>=a&&x.numberInSurah<=b):[];
+    const txt=ay.map(x=>x.text.replace(/^\ufeff/,'').trim()).join(' ');
+    return`<div class="card verse-card" data-s="${s}" data-i="${a}"><div class="ar" style="font-family:var(--quran);font-size:22px;line-height:2">${esc(txt)} ${endMark(b===a?a:a+'-'+b)}</div><div class="ref">${sl[s-1]?(ar()?sl[s-1].name:sl[s-1].englishName):''} ${nf(s)}:${b===a?nf(a):nf(a)+'–'+nf(b)}</div></div>`}).join('')+
+  `<div class="src">${T().themesSrc2}</div>`;
+  B.querySelectorAll('.verse-card').forEach(c=>c.onclick=()=>openReader({type:'surah',id:+c.dataset.s,focus:+c.dataset.i,tf:'ar.muyassar'}));
+}
+
+// ---------- daily challenges ----------
+async function chCard(el){
+  if(!el)return;const tk=dayK();
+  const c1=(S.daily[tk]||[]).length>=S.goal;
+  const c2=(S.hfz.scores||[]).some(x=>x.d===tk);
+  let c3=false;
+  try{const D=await adkData();const st=S.adk[tk]||{};c3=D.some(c=>{const s=st[c.id]||{};return c.a.length&&c.a.every((x,i)=>(s[i]||0)>=x.n)})}catch(e){}
+  if(c1&&c2&&c3&&!S.chal.days[tk]){S.chal.days[tk]=1;store.set('chal',S.chal)}
+  let streak=0;for(let i=0;i<400;i++){const d=new Date();d.setDate(d.getDate()-i);if(S.chal.days[d.toDateString()])streak++;else if(i>0)break}
+  const badges=[[3,'🥉'],[7,'🥈'],[30,'🥇'],[100,'🏆']];
+  el.innerHTML=`<div class="row"><b>${T().chal}</b><span class="sp"></span><span class="gold">${nf([c1,c2,c3].filter(Boolean).length)} / ${nf(3)}</span></div>
+  ${[[c1,T().chal1],[c2,T().chal2],[c3,T().chal3]].map(([ok,l])=>`<div class="setrow"><label>${ok?'✅':'▫️'} ${l}</label></div>`).join('')}
+  <div class="row" style="margin-top:6px;font-size:13px"><span class="muted">${T().chalStreak}: ${nf(streak)}</span><span class="sp"></span><span>${badges.map(([n,i])=>streak>=n?i:'▫️').join(' ')}</span></div>
+  <div class="muted" style="margin-top:8px;font-size:12px">${T().chalNote}</div>`;
+}
+
 // init
 const H=location.hash.slice(1);
 if(H==='reciters'){S.tab='quran';S.qtab='reciters'}
-if(['home','quran','athkar','prayer','more','qibla','calendar','tas','adk1','tracker','quiz','stories','heart','mosques'].includes(H)){S.tab=(H==='tas'||H==='adk1')?'athkar':H;if(H==='tas')S.atab='tas'}
+if(['home','quran','athkar','prayer','more','qibla','calendar','tas','adk1','tracker','quiz','stories','heart','mosques','hifz','votd','themes'].includes(H)){S.tab=(H==='tas'||H==='adk1')?'athkar':H;if(H==='tas')S.atab='tas'}
 applyTheme();render();
 R.audio.volume=S.vol;R.audio2.volume=S.vol;SP.audio.volume=S.vol;FR.audio.volume=S.vol;
 document.addEventListener('pointerdown',()=>ambResume(),{once:true});
 if(H==='adk1')setTimeout(async()=>{const D=await adkData();openAdk(D[0])},400);
 if(H.startsWith('read')){const m=H.match(/read(\d+)(?:-(\d+))?/);setTimeout(()=>openReader({type:'surah',id:+m[1],focus:m[2]?+m[2]:0}),300)}
+if(S.khRem&&S.kh.plan&&'Notification'in window&&Notification.permission==='granted'){const nxj=[...Array(30)].map((_,i)=>i+1).find(j=>!S.kh.read[j]);const tdk=new Date().toDateString();if(nxj&&store.get('khNotified','')!==tdk){store.set('khNotified',tdk);try{new Notification('ورد',{body:T().khRemBody+' '+nf(nxj)})}catch(e){}}}
 if(S.calr&&S.calNext&&'Notification'in window&&Notification.permission==='granted'){const td=new Date().toISOString().slice(0,10);if(td===S.calNext.date&&store.get('calNotified','')!==td){store.set('calNotified',td);try{new Notification('ورد',{body:S.calNext.t})}catch(e){}}}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 setTimeout(()=>$('#splash').classList.add('out'),900);

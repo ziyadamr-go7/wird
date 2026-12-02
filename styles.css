@@ -270,3 +270,21 @@ html[data-theme=light] .hero{background:linear-gradient(160deg,#7E2A46,#70243D 5
 .mrow{cursor:pointer}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:8px}
 .hist2{direction:ltr}
+
+/* hifz + companion */
+.hline{font-family:var(--quran);font-size:calc(var(--qsize) - 4px);line-height:2.3}
+.blk{display:inline-block;min-width:40px;padding:2px 10px;margin:2px;border-radius:10px;border:1px dashed var(--gold);background:transparent;color:var(--gold);font-family:var(--quran);font-size:inherit}
+.blk.ok{border:1px solid var(--gold);background:rgba(200,166,106,.18);color:var(--ivory)}
+.blk.no{border:1px solid var(--burg);background:var(--burg);color:var(--ivory)}
+.hopts{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.hopt{padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-family:var(--quran);font-size:20px;color:var(--ivory)}
+.hmap{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:12px}
+.hcell{aspect-ratio:1;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:13px}
+.hcell.st1{border-color:var(--burg);background:rgba(112,36,61,.4);color:var(--ivory)}
+.hcell.st2{border-color:var(--gold);background:rgba(200,166,106,.22);color:var(--gold)}
+.wgrid{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.wchip{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ivory)}
+.wchip b{font-family:var(--quran);font-size:20px;font-weight:400}
+.wchip span{font-size:11px;color:var(--muted);direction:ltr}
+.tafbox{margin-top:10px;font-size:15px;line-height:1.9;color:var(--ivory)}
+textarea.search{font-family:inherit;resize:vertical}

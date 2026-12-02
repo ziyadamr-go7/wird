@@ -1,5 +1,5 @@
-const V = 'wird-v7';
-const SHELL = ['./', 'index.html', 'styles.css', 'i18n.js', 'app.js', 'manifest.webmanifest','adhkar.json', 'asma.json', 'quiz.json', 'stories-index.json',
+const V = 'wird-v8';
+const SHELL = ['./', 'index.html', 'styles.css', 'i18n.js', 'app.js', 'manifest.webmanifest','adhkar.json', 'asma.json', 'quiz.json', 'stories-index.json', 'themes.json',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'rec-minshawi.jpg', 'rec-yasser.jpg', 'rec-nuaina.jpg', 'mosque.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
