@@ -668,7 +668,7 @@ async function viewPrayer(v){
   <div class="card" id="plist"><div class="spin">${T().loading}</div></div>
   <div class="card"><div class="row"><div><b>${T().location}</b><div class="muted">${S.loc.mine?T().locMine+' · '+S.loc.lat.toFixed(3)+', '+S.loc.lon.toFixed(3):T().locDefault}</div></div><span class="sp"></span><button class="btn sm" id="gl">${T().useLoc}</button></div>
   <div class="muted" style="margin-top:8px">${T().method}: ${METHODS[S.method][ar()?0:1]}</div><div class="muted">${T().delay}</div></div>`;
-  $('#gl').onclick=()=>{if(!navigator.geolocation)return toast(T().setLoc);navigator.geolocation.getCurrentPosition(p=>{S.loc={lat:p.coords.latitude,lon:p.coords.longitude,mine:true};store.set('loc',S.loc);PT=null;viewPrayer(v)},()=>toast(T().setLoc),{timeout:10000})};
+  $('#gl').onclick=()=>{if(!navigator.geolocation)return toast(T().setLoc);navigator.geolocation.getCurrentPosition(p=>{S.loc={lat:p.coords.latitude,lon:p.coords.longitude,mine:true};store.set('loc',S.loc);PT=null;if(window.NT&&NT.sync)NT.sync();viewPrayer(v)},()=>toast(T().setLoc),{timeout:10000})};
   try{if(!PT)await loadPT();if(S.tab!=='prayer')return;const np=nextPrayer();$('#np').textContent=T().prayers[np.k]+' · '+fmt(np.tm);$('#cd').textContent=cd(np.mins);$('#hj').textContent=hijriText();
     $('#plist').innerHTML=['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Isha'].map(k=>`<div class="setrow ${k===np.k?'nextp':''}"><label ${k===np.k?'class="gold"':''}>${T().prayers[k]}</label><b style="font-variant-numeric:tabular-nums">${fmt(PT.t[k])}</b></div>`).join('');startTick()}
   catch(e){$('#plist').innerHTML=`<div class="err">${T().loadErr}</div>`}
@@ -690,7 +690,7 @@ async function viewQibla(v){
   <div class="muted">${T().qiblaDir} · ${S.loc.mine?T().locMine:T().locDefault}</div>
   <div class="row" style="margin-top:14px;justify-content:center;gap:10px"><button class="btn sm" id="ql">${T().useLoc}</button><button class="btn ghost sm" id="qc">${T().liveCompass}</button></div>
   <div class="muted" id="qnote" style="margin-top:10px">${T().staticNote}</div></div>`;
-  $('#ql').onclick=()=>{if(!navigator.geolocation)return toast(T().setLoc);navigator.geolocation.getCurrentPosition(p=>{S.loc={lat:p.coords.latitude,lon:p.coords.longitude,mine:true};store.set('loc',S.loc);PT=null;viewQibla(v)},()=>toast(T().setLoc),{timeout:10000})};
+  $('#ql').onclick=()=>{if(!navigator.geolocation)return toast(T().setLoc);navigator.geolocation.getCurrentPosition(p=>{S.loc={lat:p.coords.latitude,lon:p.coords.longitude,mine:true};store.set('loc',S.loc);PT=null;if(window.NT&&NT.sync)NT.sync();viewQibla(v)},()=>toast(T().setLoc),{timeout:10000})};
   const stopC=()=>{if(qH){window.removeEventListener('deviceorientationabsolute',qH,true);window.removeEventListener('deviceorientation',qH,true);qH=null;$('#qc').textContent=T().liveCompass;$('#dial').style.transform='';$('#qnote').textContent=T().staticNote}};
   $('#qc').onclick=async()=>{
     if(qH)return stopC();
@@ -1090,8 +1090,8 @@ function viewMore(v){
   const on=(id,f)=>{$('#'+id).onchange=f};
   on('s_lang',e=>{S.lang=e.target.value;store.set('lang',S.lang);render()});
   on('s_theme',e=>{S.theme=e.target.value;store.set('theme',S.theme);render()});
-  on('s_m',e=>{S.method=+e.target.value;store.set('method',S.method);PT=null});
-  on('s_sc',e=>{S.school=+e.target.value;store.set('school',S.school);PT=null});
+  on('s_m',e=>{S.method=+e.target.value;store.set('method',S.method);PT=null;if(window.NT&&NT.sync)NT.sync()});
+  on('s_sc',e=>{S.school=+e.target.value;store.set('school',S.school);PT=null;if(window.NT&&NT.sync)NT.sync()});
   PR.forEach(k=>on('adj_'+k,e=>{S.adj[k]=Math.max(-30,Math.min(30,+e.target.value||0));store.set('adj',S.adj);PT=null}));
   on('s_tr',e=>{S.tr=e.target.value;store.set('tr',S.tr);S.dl=false;store.set('dl',false)});
   on('s_tf',e=>{S.tf=e.target.value;store.set('tf',S.tf)});

@@ -6,7 +6,10 @@ const T=()=>I18N[S.lang], ar=()=>S.lang==='ar';
 const $=s=>document.querySelector(s);
 const nf=n=>ar()?String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]):String(n);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const API='https://api.alquran.cloud/v1';
+const API='https://api.alquran.cloud/v1', ALA='https://api.aladhan.com/v1';
+// Closed-app push worker URL. null hides the push UI entirely and keeps every
+// code path inert. Set it after the worker (worker/ in this repo) is deployed.
+const NT_PUSH_URL=null;
 // ---------- settings ----------
 const DEF={
   on:false,
@@ -18,19 +21,133 @@ const DEF={
   prayer:{on:false,pre:0,jumaa:false,jumaaT:'11:30',qiyam:false,qiyamT:'03:30'},
   sound:true, vibrate:true,
   quiet:{on:false,from:'23:00',to:'05:00'},
-  cap:10, importantOnly:false
+  cap:10, importantOnly:false,
+  push:{on:false,id:null}
 };
-function nt(){if(!S.nt)S.nt=JSON.parse(JSON.stringify(DEF));for(const k of Object.keys(DEF)){if(S.nt[k]===undefined)S.nt[k]=JSON.parse(JSON.stringify(DEF[k]));else if(typeof DEF[k]==='object'&&DEF[k]!==null){for(const j of Object.keys(DEF[k]))if(S.nt[k][j]===undefined)S.nt[k][j]=DEF[k][j]}}return S.nt}
-const save=()=>store.set('nt',S.nt);
+function nt(){if(!S.nt)S.nt=store.get('nt',null)||JSON.parse(JSON.stringify(DEF));for(const k of Object.keys(DEF)){if(S.nt[k]===undefined)S.nt[k]=JSON.parse(JSON.stringify(DEF[k]));else if(typeof DEF[k]==='object'&&DEF[k]!==null){for(const j of Object.keys(DEF[k]))if(S.nt[k][j]===undefined)S.nt[k][j]=DEF[k][j]}}return S.nt}
+const save=()=>{store.set('nt',S.nt);queueSync()};
 // ---------- helpers ----------
 const hm2m=s=>{const[a,b]=s.split(':').map(Number);return a*60+b};
 const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function fired(){let f=store.get('ntfired',{d:'',ids:[],n:0});if(f.d!==dayKey())f={d:dayKey(),ids:[],n:0};return f}
 const markFired=f=>store.set('ntfired',f);
-function inQuiet(){
+function quietAt(cur){
   const q=nt().quiet;if(!q.on)return false;
-  const now=new Date(),cur=now.getHours()*60+now.getMinutes(),a=hm2m(q.from),b=hm2m(q.to);
+  const a=hm2m(q.from),b=hm2m(q.to);
   return a<=b?(cur>=a&&cur<b):(cur>=a||cur<b);
+}
+function inQuiet(){
+  const now=new Date();
+  return quietAt(now.getHours()*60+now.getMinutes());
+}
+// ---------- closed-app push ----------
+// The phone computes the next 3 days of reminders itself and uploads only the
+// computed schedule: absolute UTC epochs + title/body. No location, timezone or
+// preferences ever leave the device. The worker is a dumb delayed-message queue.
+function tzOffMs(tz,ms){const p=new Intl.DateTimeFormat('en-US',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).formatToParts(new Date(ms));const g=k=>+p.find(x=>x.type===k).value;return Date.UTC(g('year'),g('month')-1,g('day'),g('hour')%24,g('minute'),g('second'))-ms}
+function epochLocal(tz,y,mo,d,h,m){const g=Date.UTC(y,mo-1,d,h,m);const t=g-tzOffMs(tz,g);return g-tzOffMs(tz,t)}
+function dateInTz(tz,add){const p=new Intl.DateTimeFormat('en-US',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',weekday:'short'}).formatToParts(new Date(Date.now()+add*864e5));const g=k=>p.find(x=>x.type===k).value;return{y:+g('year'),mo:+g('month'),d:+g('day'),wd:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(g('weekday'))}}
+const dmy=(y,mo,d)=>String(d).padStart(2,'0')+'-'+String(mo).padStart(2,'0')+'-'+y;
+async function timingsForDate(ds){const j=await fetch(`${ALA}/timings/${ds}?latitude=${S.loc.lat}&longitude=${S.loc.lon}&method=${S.method}&school=${S.school}`).then(r=>r.json());return j.data}
+function adjTim(tim){const o={};for(const k of ['Fajr','Dhuhr','Asr','Maghrib','Isha']){const p=tim[k].slice(0,5).split(':').map(Number);o[k]=(p[0]*60+p[1]+(S.adj[k]||0)+1440)%1440}return o}
+async function buildSchedule(){
+  const c=nt();if(!c.on)return[];
+  const now=Date.now();
+  const n0=new Date(),ds0=dmy(n0.getFullYear(),n0.getMonth()+1,n0.getDate());
+  const first=await timingsForDate(ds0);
+  const tz=(first.meta&&first.meta.timezone)||Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const days=[0,1,2,3].map(i=>dateInTz(tz,i));
+  const rest=await Promise.all(days.slice(1).map(dd=>timingsForDate(dmy(dd.y,dd.mo,dd.d))));
+  const data=[dmy(days[0].y,days[0].mo,days[0].d)===ds0?first:await timingsForDate(dmy(days[0].y,days[0].mo,days[0].d)),...rest];
+  const hs=await hadiths();
+  const verses=await Promise.all([0,1,2].map(async i=>{
+    if(!c.verse.on)return null;
+    try{
+      const n=((dayN()+i)*2477)%6236+1;
+      const j=await fetch(`${API}/ayah/${n}/quran-uthmani`).then(r=>r.json());
+      const a=j.data,sn=ar()?a.surah.name:a.surah.englishName;
+      return a.text.replace(/^﻿/,'')+'\n'+sn+' '+nf(a.surah.number)+':'+nf(a.numberInSurah);
+    }catch(e){return null}
+  }));
+  let duas=null;
+  if(c.dua.on){try{const D=await W.adkData();duas=[0,1,2].map(()=>{const cat=D[Math.floor(Math.random()*D.length)];return cat.a[Math.floor(Math.random()*cat.a.length)].t})}catch(e){}}
+  const items=[],tags=new Set(),dsfx=dd=>'-'+dd.y+'-'+dd.mo+'-'+dd.d;
+  const put=(dd,mins,title,body,url,tag,important)=>{
+    if(mins==null||!title)return;
+    if(!important&&c.importantOnly)return;
+    if(!important&&quietAt(mins))return;
+    const at=epochLocal(tz,dd.y,dd.mo,dd.d,Math.floor(mins/60),mins%60);
+    if(at<=now+30e3)return;
+    if(tags.has(tag))return;tags.add(tag);
+    items.push({at,title,body:String(body||'').slice(0,500),url:url||'#/',tag});
+  };
+  for(let i=0;i<3;i++){
+    const dd=days[i],hij=data[i].date.hijri,hd=+hij.day,hmno=+hij.month.number,t=adjTim(data[i].timings);
+    if(c.verse.on&&verses[i])put(dd,hm2m(c.verse.t),T().ntVerse,verses[i],'#/votd','verse'+dsfx(dd));
+    if(c.hadith.on&&hs.length){const h=hs[(dayN()+i)%hs.length];const ref=ar()?'الأربعون النووية · حديث رقم '+nf(h.n):'Forty Hadith of An-Nawawi · #'+h.n;put(dd,hm2m(c.hadith.t),T().ntHadith,h.t+'\n'+ref,'#/','hadith'+dsfx(dd))}
+    if(c.adhkarAm.on)put(dd,hm2m(c.adhkarAm.t),T().ntAdhkarAm,T().ntAdhkarAmB,'#/athkar','am'+dsfx(dd));
+    if(c.adhkarPm.on)put(dd,hm2m(c.adhkarPm.t),T().ntAdhkarPm,T().ntAdhkarPmB,'#/athkar','pm'+dsfx(dd));
+    if(c.dua.on&&duas&&duas[i])put(dd,hm2m(c.dua.t),T().ntDua,duas[i],'#/athkar','dua'+dsfx(dd));
+    if(c.tasbeeh.on)for(let h=7;h<=22;h+=c.tasbeeh.every){const ph=TASB[(dayN()+i+h)%TASB.length];put(dd,h*60,T().ntTasbeeh,ph[ar()?0:1],'#/tas','tas'+h+dsfx(dd))}
+    if(c.kahf.on&&dd.wd===5)put(dd,hm2m(c.kahf.t),T().ntKahf,T().ntKahfB,'#/quran','kahf'+dsfx(dd));
+    if(c.prayer.on){
+      for(const k of W.PR){const pn=T().prayers[k];
+        put(dd,t[k],pn,ar()?'حان الآن وقت '+pn:'It is time for '+pn,'#/prayer','p_'+k+dsfx(dd),true);
+        if(c.prayer.pre>0)put(dd,t[k]-c.prayer.pre,pn,(ar()?'تقترب صلاة ':'')+pn+(ar()?' — باقي ':' — in ')+nf(c.prayer.pre)+(ar()?' دقيقة':' min'),'#/prayer','pre_'+k+dsfx(dd),true);
+      }
+      if(c.prayer.jumaa&&dd.wd===5)put(dd,hm2m(c.prayer.jumaaT),T().ntJumaa,T().ntJumaaB,'#/prayer','jumaa'+dsfx(dd));
+      if(c.prayer.qiyam)put(dd,hm2m(c.prayer.qiyamT),T().ntQiyam,T().ntQiyamB,'#/prayer','qiyam'+dsfx(dd));
+    }
+    if(c.occasions.on){
+      for(const[mo,dy,k]of OCC_NT){
+        if(hmno===mo&&hd===dy)put(dd,hm2m(c.occasions.t),T()['ntOcc_'+k],T()['ntOcc_'+k+'B'],'#/calendar','occ_'+k+dsfx(dd));
+        if(c.occasions.before){const h2=data[i+1].date.hijri;if(+h2.month.number===mo&&+h2.day===dy)put(dd,hm2m(c.occasions.t),T()['ntOcc_'+k],(ar()?'غدًا: ':'Tomorrow: ')+T()['ntOcc_'+k+'B'],'#/calendar','occB_'+k+dsfx(dd))}
+      }
+    }
+    if(c.fasting.on){
+      if(hmno===9)put(dd,hm2m(c.fasting.t),T().ntFastR,(ar()?'اليوم ':'Day ')+nf(hd)+(ar()?' من رمضان':' of Ramadan'),'#/calendar','fastR'+dsfx(dd));
+      else if([13,14,15].includes(hd))put(dd,hm2m(c.fasting.t),T().ntFastW,T().ntFastWB,'#/calendar','fastW'+dsfx(dd));
+      else if([1,4].includes(dd.wd))put(dd,hm2m(c.fasting.t),T().ntFastMT,T().ntFastMTB,'#/calendar','fastMT'+dsfx(dd));
+    }
+  }
+  return items.sort((a,b)=>a.at-b.at);
+}
+let syncing=false;
+async function syncSchedule(){
+  if(!NT_PUSH_URL)return;
+  const p=nt().push;if(!p||!p.on||!p.id)return;
+  if(syncing)return;syncing=true;
+  try{
+    const reg=await navigator.serviceWorker.ready;
+    const sub=await reg.pushManager.getSubscription();
+    if(!sub){nt().push={on:false,id:null};store.set('nt',S.nt);return}
+    const items=await buildSchedule();
+    await fetch(NT_PUSH_URL+'/schedule',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({id:p.id,sub:sub.toJSON(),items})});
+    store.set('ntpushday',dayKey());
+  }catch(e){}finally{syncing=false}
+}
+let syncT=null;
+function queueSync(){if(!(NT_PUSH_URL&&nt().push&&nt().push.on))return;clearTimeout(syncT);syncT=setTimeout(()=>{syncSchedule()},4000)}
+const u8key=s=>{const p='='.repeat((4-s.length%4)%4);const b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+const newId=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function enablePush(){
+  if(!NT_PUSH_URL)return false;
+  if(!await ensurePerm())return false;
+  try{
+    const reg=await navigator.serviceWorker.ready;
+    const key=await fetch(NT_PUSH_URL+'/vapid').then(r=>r.json()).then(j=>j.key);
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8key(key)});
+    nt().push={on:true,id:newId()};store.set('nt',S.nt);
+    await syncSchedule();
+    return true;
+  }catch(e){return false}
+}
+async function disablePush(){
+  const id=nt().push&&nt().push.id;
+  nt().push={on:false,id:null};store.set('nt',S.nt);
+  try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(e){}
+  if(id&&NT_PUSH_URL)try{await fetch(NT_PUSH_URL+'/schedule',{method:'DELETE',headers:{'content-type':'application/json'},body:JSON.stringify({id})})}catch(e){}
 }
 function permState(){return !('Notification'in window)?'none':Notification.permission}
 async function ensurePerm(){
@@ -67,6 +184,7 @@ async function tick(){
   try{await tickInner()}finally{ticking=false}
 }
 async function tickInner(){
+  if(NT_PUSH_URL&&nt().push&&nt().push.on&&store.get('ntpushday','')!==dayKey())syncSchedule();
   const c=nt();if(!c.on||permState()!=='granted')return;
   const now=new Date(),mins=now.getHours()*60+now.getMinutes(),dk=dayKey();
   const due=t=>{const m=hm2m(t);return mins>=m&&mins<m+5};
@@ -129,7 +247,7 @@ async function sendDua(){
     fire('dua',T().ntDua,it.t,{url:'#/athkar'});
   }catch(e){}
 }
-function start(){clearInterval(tickT);tickT=setInterval(tick,30000);setTimeout(tick,4000)}
+function start(){clearInterval(tickT);tickT=setInterval(tick,30000);setTimeout(tick,4000);if(NT_PUSH_URL&&nt().push&&nt().push.on)setTimeout(()=>syncSchedule(),8000)}
 // ---------- settings view ----------
 function row(id,label,extra){return `<div class="setrow"><label>${label}</label>${extra||''}<div class="sw" id="${id}"></div></div>`}
 function trow(id,tid,label,tval){return `<div class="setrow"><label>${label}</label><input type="time" class="inp ntime" id="${tid}" value="${tval}" style="width:96px;padding:6px 8px"><div class="sw" id="${id}" style="margin-inline-start:8px"></div></div>`}
@@ -167,6 +285,12 @@ function draw(b,ps){
   ${trow('n_jumaa','t_jumaa',T().ntJumaaC,c.prayer.jumaaT)}
   ${trow('n_qiyam','t_qiyam',T().ntQiyamC,c.prayer.qiyamT)}
   </div>
+
+  ${NT_PUSH_URL?`<h2>${T().ntPushCat}</h2><div class="card">
+  <div class="setrow"><label>${T().ntPushC}</label><div class="sw ${c.push.on?'on':''}" id="n_push"></div></div>
+  <div class="muted" style="font-size:12px;margin-top:4px">${T().ntPushDisc}</div>
+  ${c.push.on?`<button class="btn ghost sm" id="n_pushdel" style="width:100%;margin-top:8px">${T().ntPushDel}</button>`:''}
+  </div>`:''}
 
   <h2>${T().ntCatNews}</h2><div class="card">
   <div class="setrow dim"><label>${T().ntNewsC}</label><div class="sw" id="n_news"></div></div>
@@ -206,6 +330,13 @@ function draw(b,ps){
   tog('n_pray',()=>nt().prayer.on,v=>{nt().prayer.on=v});
   tog('n_jumaa',()=>nt().prayer.jumaa,v=>{nt().prayer.jumaa=v});
   tog('n_qiyam',()=>nt().prayer.qiyam,v=>{nt().prayer.qiyam=v});
+  if(NT_PUSH_URL){
+    on('n_push',async e=>{
+      if(!nt().push.on){const ok=await enablePush();if(!ok){W.toast(T().ntPushFail);return}W.toast(T().ntPushOn2);draw($('#nbody'),permState())}
+      else{await disablePush();W.toast(T().ntPushDelOk);draw($('#nbody'),permState())}
+    });
+    on('n_pushdel',async()=>{await disablePush();W.toast(T().ntPushDelOk);draw($('#nbody'),permState())});
+  }
   on('n_news',async()=>{W.toast(T().ntNewsNote)});
   on('n_snd',async e=>{nt().sound=!nt().sound;e.classList.toggle('on',nt().sound)});
   on('n_vib',async e=>{nt().vibrate=!nt().vibrate;e.classList.toggle('on',nt().vibrate)});
@@ -220,5 +351,5 @@ function draw(b,ps){
     try{const r=await navigator.serviceWorker.ready;await r.showNotification(T().ntTestT,{body:T().ntTestB,icon:'icon-192.png',data:{url:'#/'},vibrate:nt().vibrate?[200,100,200]:undefined,silent:!nt().sound});W.toast(T().ntTestSent)}catch(e){W.toast(T().loadErr)}
   };
 }
-window.NT={view,start,fire,nt,tick};
+window.NT={view,start,fire,nt,tick,sync:syncSchedule,_build:buildSchedule};
 })();

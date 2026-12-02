@@ -9,5 +9,7 @@ compatibility_date = "2026-12-01"
 # [vars]
 # VAPID_PUBLIC = "PASTE_PUBLIC_KEY"
 
+# Every 2 minutes = 720 KV list ops/day (free tier allows 1,000).
+# Do not tighten to */1: 1,440/day would exceed the free list quota.
 # [triggers]
-# crons = ["*/5 * * * *"]
+# crons = ["*/2 * * * *"]
