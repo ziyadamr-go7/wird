@@ -288,3 +288,30 @@ html[data-theme=light] .hero{background:linear-gradient(160deg,#7E2A46,#70243D 5
 .wchip span{font-size:11px;color:var(--muted);direction:ltr}
 .tafbox{margin-top:10px;font-size:15px;line-height:1.9;color:var(--ivory)}
 textarea.search{font-family:inherit;resize:vertical}
+
+/* shaarawy */
+.shhero{position:relative;margin:-4px -4px 4px;padding:18px 16px;border-radius:16px;background:linear-gradient(160deg,var(--navy2,#14213d),var(--card));border:1px solid var(--line)}
+.shh-in{display:flex;align-items:center;gap:14px}
+.shava{width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)}
+.shname{margin:0;font-size:22px;color:var(--gold)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+.chip{flex:0 0 auto;padding:7px 14px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--fg);font-size:13px}
+.chip.on{background:var(--burgundy,#7b1e2b);border-color:var(--gold);color:#fff}
+.eprow{display:flex;align-items:center;gap:12px;padding:11px 8px;border-bottom:1px solid var(--line);cursor:pointer}
+.eprow:last-child{border-bottom:none}
+.epn{flex:0 0 30px;height:30px;border-radius:50%;background:var(--navy2,#14213d);color:var(--gold);display:flex;align-items:center;justify-content:center;font-size:12.5px;border:1px solid var(--line)}
+.ept{flex:1;min-width:0}.ept b{display:block;font-size:14px;font-weight:600}.ept .muted{font-size:11.5px}
+.epd{font-size:12px;color:var(--muted);flex:0 0 auto}
+.qcard{margin-bottom:10px}
+.sh2{font-size:16.5px;color:var(--gold);margin:18px 0 8px}
+.mrow2{cursor:pointer}
+.setrow.dim{opacity:.6}
+.shvwrap{background:#000;border-radius:14px;overflow:hidden}
+.shvwrap.aonly{display:none}
+#shmedia{max-height:52vh;background:#000}
+#shbar{position:fixed;left:12px;right:12px;bottom:64px;z-index:60;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--gold);border-radius:30px;padding:6px 10px;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+.shbpp{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--navy2,#14213d);color:var(--gold);font-size:14px;flex:0 0 auto}
+.shbt{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--fg);text-align:start;background:none;border:none}
+.inp{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--navy2,#14213d);color:var(--fg);font-size:14px;font-family:inherit}
+@media(max-width:480px){.shname{font-size:19px}.shava{width:60px;height:60px}}
+#tabs button{font-size:10px}

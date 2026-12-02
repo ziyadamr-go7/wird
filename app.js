@@ -48,13 +48,14 @@ function applyTheme(){
 }
 const ICON={
   home:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',quran:'<path d="M4 4h7a3 3 0 013 3v13a2 2 0 00-2-2H4zM20 4h-7a3 3 0 00-3 3v13a2 2 0 012-2h8z"/>',
-  athkar:'<path d="M12 21s-7-4.5-7-10a4 4 0 017-2.5A4 4 0 0119 11c0 5.500-7 10-7 10z"/>',prayer:'<circle cx="12" cy="13" r="8"/><path d="M12 8v5l3 2M9 2h6"/>',more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'
+  athkar:'<path d="M12 21s-7-4.5-7-10a4 4 0 017-2.5A4 4 0 0119 11c0 5.500-7 10-7 10z"/>',prayer:'<circle cx="12" cy="13" r="8"/><path d="M12 8v5l3 2M9 2h6"/>',more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+  shaarawy:'<path d="M12 3a5 5 0 015 5c0 2-1 3.5-2 4.5V19H9v-6.5C8 11.5 7 10 7 8a5 5 0 015-5z"/><path d="M9 21h6"/>'
 };
 function tabs(){
-  $('#tabs').innerHTML=['home','quran','athkar','prayer','more'].map(k=>`<button data-t="${k}" class="${S.tab===k?'on':''}"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${T()[k]}</button>`).join('');
+  $('#tabs').innerHTML=['home','quran','athkar','prayer','shaarawy','more'].map(k=>`<button data-t="${k}" class="${S.tab===k?'on':''}"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${T()[k]}</button>`).join('');
   $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;render()});
 }
-function render(){applyTheme();tabs();const v=$('#view');v.scrollTop=0;({home:viewHome,quran:viewQuran,athkar:viewAthkar,prayer:viewPrayer,more:viewMore,qibla:viewQibla,calendar:viewCalendar,tracker:viewTracker,quiz:viewQuiz,stories:viewStories,heart:viewHeart,mosques:viewMosques,hifz:v=>{S.qtab='hifz';viewQuran(v)},votd:viewVotd,themes:viewThemes})[S.tab](v)}
+function render(){applyTheme();tabs();const v=$('#view');v.scrollTop=0;({home:viewHome,quran:viewQuran,athkar:viewAthkar,prayer:viewPrayer,more:viewMore,qibla:viewQibla,calendar:viewCalendar,tracker:viewTracker,quiz:viewQuiz,stories:viewStories,heart:viewHeart,mosques:viewMosques,hifz:v=>{S.qtab='hifz';viewQuran(v)},votd:viewVotd,themes:viewThemes,shaarawy:v=>window.SH&&SH.view(v)})[S.tab](v)}
 
 // ---------- prayer ----------
 const dstr=d=>String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear();
@@ -1054,7 +1055,7 @@ function viewMore(v){
    <div class="setrow"><label>${T().lang}</label><select id="s_lang"><option value="ar" ${ar()?'selected':''}>العربية</option><option value="en" ${!ar()?'selected':''}>English</option></select></div>
    <div class="setrow"><label>${T().theme}</label><select id="s_theme"><option value="dark" ${S.theme==='dark'?'selected':''}>${T().dark}</option><option value="light" ${S.theme==='light'?'selected':''}>${T().light}</option><option value="system" ${S.theme==='system'?'selected':''}>${T().system}</option></select></div>
   </div>
-  <h2>${T().sections}</h2><div class="card">${[['tracker','📊',T().tracker],['heart','💌',T().heart],['quiz','🧠',T().quiz],['stories','📖',T().stories],['hifz','🎓',T().hifz],['votd','✨',T().verseOfDay],['themes','🕊',T().themesT],['mosques','📍',T().mosques],['calendar','❖',T().hijriCal]].map(([k,i,l])=>`<div class="setrow mrow" data-k="${k}"><span>${i} ${l}</span><span class="gold">‹</span></div>`).join('')}</div>
+  <h2>${T().sections}</h2><div class="card">${[['tracker','📊',T().tracker],['heart','💌',T().heart],['quiz','🧠',T().quiz],['stories','📖',T().stories],['hifz','🎓',T().hifz],['votd','✨',T().verseOfDay],['themes','🕊',T().themesT],['shaarawy','📜',T().shaarawyNav],['mosques','📍',T().mosques],['calendar','❖',T().hijriCal]].map(([k,i,l])=>`<div class="setrow mrow" data-k="${k}"><span>${i} ${l}</span><span class="gold">‹</span></div>`).join('')}</div>
   <h2>${T().prayer}</h2><div class="card">
    <div class="setrow"><label>${T().method}</label><select id="s_m">${opt(METHODS,S.method)}</select></div>
    <div class="setrow"><label>${T().school}</label><select id="s_sc"><option value="0" ${S.school==0?'selected':''}>${T().shafi}</option><option value="1" ${S.school==1?'selected':''}>${T().hanafi}</option></select></div>
@@ -1366,7 +1367,7 @@ async function chCard(el){
 // init
 const H=location.hash.slice(1);
 if(H==='reciters'){S.tab='quran';S.qtab='reciters'}
-if(['home','quran','athkar','prayer','more','qibla','calendar','tas','adk1','tracker','quiz','stories','heart','mosques','hifz','votd','themes'].includes(H)){S.tab=(H==='tas'||H==='adk1')?'athkar':H;if(H==='tas')S.atab='tas'}
+if(['home','quran','athkar','prayer','more','qibla','calendar','tas','adk1','tracker','quiz','stories','heart','mosques','hifz','votd','themes','shaarawy'].includes(H)){S.tab=(H==='tas'||H==='adk1')?'athkar':H;if(H==='tas')S.atab='tas'}
 applyTheme();render();
 R.audio.volume=S.vol;R.audio2.volume=S.vol;SP.audio.volume=S.vol;FR.audio.volume=S.vol;
 document.addEventListener('pointerdown',()=>ambResume(),{once:true});
@@ -1377,5 +1378,5 @@ if(S.calr&&S.calNext&&'Notification'in window&&Notification.permission==='grante
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 setTimeout(()=>$('#splash').classList.add('out'),900);
 setTimeout(()=>$('#splash').remove(),1600);
-window.__wird={S,R,FR,openReader,render,fxInit,FXN,fullPlay,setMode,syncMode,fullURL};
+window.__wird={S,R,FR,openReader,render,fxInit,FXN,fullPlay,setMode,syncMode,fullURL,store,surahs,fetchEd,adkData,openAdk};
 })();
