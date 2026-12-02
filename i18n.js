@@ -1,5 +1,6 @@
 window.I18N = {
   ar: {
+    lc_prophets:'قصص الأنبياء', lc_qstories:'قصص القرآن', lc_manners:'الآداب والأخلاق', lc_tawba:'التوبة والمغفرة', lc_pat:'الصبر والشكر', lc_rizq:'الرزق والبركة', lc_dh:'الموت والآخرة', lc_jannah:'الجنة والنار', lc_goTafsir:'التفسير الكامل في تبويب التفسير', lc_empty:'لا يوجد محتوى موثق في هذا التصنيف بعد؛ نعرض فقط التسجيلات الموثقة.',
     shaarawyNav:'الإمام الشعراوي', shaarawy:'الإمام الشعراوي', add:'إضافة',
     sh_tafsir:'التفسير', sh_lessons:'الدروس', sh_duas:'الأدعية', sh_quotes:'من كلماته', sh_bio:'السيرة', sh_lib:'مكتبتي',
     shSearch:'ابحث في مكتبة الشعراوي…', shDaily:'درس اليوم', shDailyNote:'يُختار يوميًا من خواطره الإيمانية', shDailyOff:'درس اليوم يحتاج اتصالًا بالإنترنت', shListen:'استماع',
@@ -115,6 +116,7 @@ window.I18N = {
     delay: 'قد تختلف الدقائق عن الإعلان المحلي'
   },
   en: {
+    lc_prophets:'Prophets\' stories', lc_qstories:'Quran stories', lc_manners:'Manners & ethics', lc_tawba:'Repentance & forgiveness', lc_pat:'Patience & gratitude', lc_rizq:'Provision & blessings', lc_dh:'Death & hereafter', lc_jannah:'Paradise & hell', lc_goTafsir:'The full tafsir is in the Tafsir tab', lc_empty:'No verified content in this category yet; we only show verified recordings.',
     shaarawyNav:'Al-Shaarawy', shaarawy:'Al-Shaarawy', add:'Add',
     sh_tafsir:'Tafsir', sh_lessons:'Lessons', sh_duas:'Supplications', sh_quotes:'His Words', sh_bio:'Biography', sh_lib:'My Library',
     shSearch:'Search the Shaarawy library…', shDaily:"Today's lesson", shDailyNote:'Picked daily from his Faith Reflections', shDailyOff:"Today's lesson needs internet", shListen:'Listen',

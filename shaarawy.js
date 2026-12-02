@@ -100,7 +100,7 @@ function plSheet(ep){
 function sheet(html){const s=$('#sheet');s.innerHTML=`<div class="in">${html}</div>`;s.hidden=false;s.onclick=e=>{if(e.target===s)closeSheet()}}
 function closeSheet(){$('#sheet').hidden=true}
 // ---------- views ----------
-const LCATS=['all','tafsir','aq','wor','fam','life'];
+const LCATS=['all','tafsir','aq','prophets','qstories','manners','tawba','pat','rizq','dh','jannah','wor','fam','life'];
 const QCATS=['all','life','ft','pat','gr','tawba','rel','dh','love'];
 function chips(cats,cur,q){return `<div class="chips">${cats.map(c=>`<button class="chip ${cur===c?'on':''}" data-c="${c}">${T()[(q?'qc_':'lc_')+c]||c}</button>`).join('')}</div>`}
 async function viewShaarawy(v){
@@ -203,14 +203,37 @@ async function dailyLesson(el){
   }catch(e){el.innerHTML=`<div class="muted" style="font-size:12.5px">${T().shDailyOff}</div>`}
 }
 // --- lessons ---
-function drawLessons(b,cat){
+let lsnEps=null;
+async function lsnLoad(){
+  if(lsnEps)return lsnEps;lsnEps=[];
+  for(const s of D.series){if(!s.tcat)continue;
+    try{const md=await meta(s.id);epsOf(md,s.kind).forEach((ep,i)=>{const stem=ep.file.replace(/\.(mp3|mp4)$/i,'');const k=Object.keys(s.tcat).find(k=>stem.includes(k));if(k)lsnEps.push({ep,i,s,cat:s.tcat[k]})})}catch(e){}
+  }
+  return lsnEps;
+}
+async function drawLessons(b,cat){
   cat=cat||'all';
-  const list=D.series.filter(s=>cat==='all'||s.cat===cat);
-  b.innerHTML=chips(LCATS,cat)+
-  list.map(s=>`<div class="card serow" data-i="${D.series.indexOf(s)}"><div class="row"><div style="flex:1"><b>${ar()?s.ar:s.en}</b><div class="muted" style="font-size:12.5px">${T()['lc_'+s.cat]} · ${s.kind==='video'?T().shVideo:T().shAudio}</div></div><span class="gold">‹</span></div></div>`).join('')+
-  `<div class="src" style="margin-top:10px">${T().shSrcNote}</div>`;
+  b.innerHTML=chips(LCATS,cat)+`<div class="spin">${T().loading}</div>`;
+  const eps=await lsnLoad();
+  let h=chips(LCATS,cat),n=0;
+  if(cat==='tafsir'){h+=`<div class="card serow" id="gotaf"><div class="row"><div style="flex:1"><b>${T().sh_tafsir}</b><div class="muted" style="font-size:12.5px">${T().lc_goTafsir}</div></div><span class="gold">‹</span></div></div>`;n++}
+  D.series.forEach((s,i)=>{
+    if(s.tcat)return;
+    if(cat!=='all'&&s.cat!==cat)return;n++;
+    h+=`<div class="card serow" data-i="${i}"><div class="row"><div style="flex:1"><b>${ar()?s.ar:s.en}</b><div class="muted" style="font-size:12.5px">${T()['lc_'+s.cat]} · ${s.kind==='video'?T().shVideo:T().shAudio}</div></div><span class="gold">‹</span></div></div>`;
+  });
+  eps.forEach((x,j)=>{
+    if(cat!=='all'&&x.cat!==cat)return;n++;
+    const k=ek(x.s.id,x.ep.file),rs=(st().pos[k]||0)>10;
+    h+=`<div class="eprow" data-j="${j}"><span class="epn">${nf(j+1)}</span><div class="ept"><b>${esc(epTitle(x.s,x.ep,x.i))}</b><span class="muted">${ar()?x.s.ar:x.s.en} · ${T()['lc_'+x.cat]}${rs?' · '+T().shResume:''}</span></div><span class="epd">${fmtDur(x.ep.dur)}</span></div>`;
+  });
+  if(!n)h+=`<div class="card"><div class="muted" style="font-size:13.5px;line-height:1.9">${T().lc_empty}</div></div>`;
+  h+=`<div class="src" style="margin-top:10px">${T().shSrcNote}</div>`;
+  b.innerHTML=h;
   b.querySelectorAll('.chip').forEach(c=>c.onclick=()=>drawLessons(b,c.dataset.c));
-  b.querySelectorAll('.serow').forEach(r=>r.onclick=()=>openItem(D.series[+r.dataset.i].id,D.series[+r.dataset.i],D.series[+r.dataset.i].kind));
+  b.querySelectorAll('.serow[data-i]').forEach(r=>r.onclick=()=>openItem(D.series[+r.dataset.i].id,D.series[+r.dataset.i],D.series[+r.dataset.i].kind));
+  b.querySelectorAll('.eprow').forEach(r=>r.onclick=()=>{const x=eps[+r.dataset.j];play({k:ek(x.s.id,x.ep.file),item:x.s.id,file:x.ep.file,kind:x.s.kind,dur:x.ep.dur,title:epTitle(x.s,x.ep,x.i),sub:ar()?x.s.ar:x.s.en})});
+  const gt=$('#gotaf');if(gt)gt.onclick=()=>{S.shTab='tafsir';W.render()};
 }
 // --- duas ---
 async function drawDuas(b){
