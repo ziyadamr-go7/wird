@@ -55,7 +55,7 @@ function tabs(){
   $('#tabs').innerHTML=['home','quran','athkar','prayer','shaarawy','more'].map(k=>`<button data-t="${k}" class="${S.tab===k?'on':''}"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${T()[k]}</button>`).join('');
   $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;render()});
 }
-function render(){applyTheme();tabs();const v=$('#view');v.scrollTop=0;({home:viewHome,quran:viewQuran,athkar:viewAthkar,prayer:viewPrayer,more:viewMore,qibla:viewQibla,calendar:viewCalendar,tracker:viewTracker,quiz:viewQuiz,stories:viewStories,heart:viewHeart,mosques:viewMosques,hifz:v=>{S.qtab='hifz';viewQuran(v)},votd:viewVotd,themes:viewThemes,shaarawy:v=>window.SH&&SH.view(v)})[S.tab](v)}
+function render(){applyTheme();tabs();const v=$('#view');v.scrollTop=0;({home:viewHome,quran:viewQuran,athkar:viewAthkar,prayer:viewPrayer,more:viewMore,qibla:viewQibla,calendar:viewCalendar,tracker:viewTracker,quiz:viewQuiz,stories:viewStories,heart:viewHeart,mosques:viewMosques,hifz:v=>{S.qtab='hifz';viewQuran(v)},votd:viewVotd,themes:viewThemes,shaarawy:v=>window.SH&&SH.view(v),notif:v=>window.NT&&NT.view(v)})[S.tab](v)}
 
 // ---------- prayer ----------
 const dstr=d=>String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear();
@@ -1055,7 +1055,7 @@ function viewMore(v){
    <div class="setrow"><label>${T().lang}</label><select id="s_lang"><option value="ar" ${ar()?'selected':''}>العربية</option><option value="en" ${!ar()?'selected':''}>English</option></select></div>
    <div class="setrow"><label>${T().theme}</label><select id="s_theme"><option value="dark" ${S.theme==='dark'?'selected':''}>${T().dark}</option><option value="light" ${S.theme==='light'?'selected':''}>${T().light}</option><option value="system" ${S.theme==='system'?'selected':''}>${T().system}</option></select></div>
   </div>
-  <h2>${T().sections}</h2><div class="card">${[['tracker','📊',T().tracker],['heart','💌',T().heart],['quiz','🧠',T().quiz],['stories','📖',T().stories],['hifz','🎓',T().hifz],['votd','✨',T().verseOfDay],['themes','🕊',T().themesT],['shaarawy','📜',T().shaarawyNav],['mosques','📍',T().mosques],['calendar','❖',T().hijriCal]].map(([k,i,l])=>`<div class="setrow mrow" data-k="${k}"><span>${i} ${l}</span><span class="gold">‹</span></div>`).join('')}</div>
+  <h2>${T().sections}</h2><div class="card">${[['tracker','📊',T().tracker],['heart','💌',T().heart],['quiz','🧠',T().quiz],['stories','📖',T().stories],['hifz','🎓',T().hifz],['votd','✨',T().verseOfDay],['themes','🕊',T().themesT],['shaarawy','📜',T().shaarawyNav],['notif','🔔',T().ntTitle],['mosques','📍',T().mosques],['calendar','❖',T().hijriCal]].map(([k,i,l])=>`<div class="setrow mrow" data-k="${k}"><span>${i} ${l}</span><span class="gold">‹</span></div>`).join('')}</div>
   <h2>${T().prayer}</h2><div class="card">
    <div class="setrow"><label>${T().method}</label><select id="s_m">${opt(METHODS,S.method)}</select></div>
    <div class="setrow"><label>${T().school}</label><select id="s_sc"><option value="0" ${S.school==0?'selected':''}>${T().shafi}</option><option value="1" ${S.school==1?'selected':''}>${T().hanafi}</option></select></div>
@@ -1367,16 +1367,17 @@ async function chCard(el){
 // init
 const H=location.hash.slice(1);
 if(H==='reciters'){S.tab='quran';S.qtab='reciters'}
-if(['home','quran','athkar','prayer','more','qibla','calendar','tas','adk1','tracker','quiz','stories','heart','mosques','hifz','votd','themes','shaarawy'].includes(H)){S.tab=(H==='tas'||H==='adk1')?'athkar':H;if(H==='tas')S.atab='tas'}
+if(['home','quran','athkar','prayer','more','qibla','calendar','tas','adk1','tracker','quiz','stories','heart','mosques','hifz','votd','themes','shaarawy','notif'].includes(H)){S.tab=(H==='tas'||H==='adk1')?'athkar':H;if(H==='tas')S.atab='tas'}
 applyTheme();render();
 R.audio.volume=S.vol;R.audio2.volume=S.vol;SP.audio.volume=S.vol;FR.audio.volume=S.vol;
 document.addEventListener('pointerdown',()=>ambResume(),{once:true});
 if(H==='adk1')setTimeout(async()=>{const D=await adkData();openAdk(D[0])},400);
 if(H.startsWith('read')){const m=H.match(/read(\d+)(?:-(\d+))?/);setTimeout(()=>openReader({type:'surah',id:+m[1],focus:m[2]?+m[2]:0}),300)}
 if(S.khRem&&S.kh.plan&&'Notification'in window&&Notification.permission==='granted'){const nxj=[...Array(30)].map((_,i)=>i+1).find(j=>!S.kh.read[j]);const tdk=new Date().toDateString();if(nxj&&store.get('khNotified','')!==tdk){store.set('khNotified',tdk);try{new Notification('ورد',{body:T().khRemBody+' '+nf(nxj)})}catch(e){}}}
+if(window.NT&&NT.start)NT.start();
 if(S.calr&&S.calNext&&'Notification'in window&&Notification.permission==='granted'){const td=new Date().toISOString().slice(0,10);if(td===S.calNext.date&&store.get('calNotified','')!==td){store.set('calNotified',td);try{new Notification('ورد',{body:S.calNext.t})}catch(e){}}}
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='nav'){const h=(e.data.url||'#/').slice(2);if(['home','quran','athkar','prayer','more','qibla','calendar','tas','tracker','quiz','stories','heart','mosques','hifz','votd','themes','shaarawy','notif'].includes(h)){S.tab=(h==='tas')?'athkar':h;if(h==='tas')S.atab='tas';render()}else location.hash=e.data.url}})}
 setTimeout(()=>$('#splash').classList.add('out'),900);
 setTimeout(()=>$('#splash').remove(),1600);
-window.__wird={S,R,FR,openReader,render,fxInit,FXN,fullPlay,setMode,syncMode,fullURL,store,surahs,fetchEd,adkData,openAdk};
+window.__wird={S,R,FR,openReader,render,fxInit,FXN,fullPlay,setMode,syncMode,fullURL,store,surahs,fetchEd,adkData,openAdk,loadPT,getPT:()=>PT,nextPrayer,PR,toast};
 })();

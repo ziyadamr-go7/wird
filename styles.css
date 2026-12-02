@@ -315,3 +315,5 @@ textarea.search{font-family:inherit;resize:vertical}
 .inp{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--navy2,#14213d);color:var(--fg);font-size:14px;font-family:inherit}
 @media(max-width:480px){.shname{font-size:19px}.shava{width:60px;height:60px}}
 #tabs button{font-size:10px}
+.ntime{color-scheme:dark}
+html[data-theme=light] .ntime{color-scheme:light}
