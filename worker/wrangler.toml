@@ -1,0 +1,13 @@
+name = "wird-push"
+main = "wird-push.js"
+compatibility_date = "2026-12-01"
+
+# [[kv_namespaces]]
+# binding = "SUBS"
+# id = "PASTE_KV_NAMESPACE_ID"
+
+# [vars]
+# VAPID_PUBLIC = "PASTE_PUBLIC_KEY"
+
+# [triggers]
+# crons = ["*/5 * * * *"]
